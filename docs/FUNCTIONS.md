@@ -6,7 +6,7 @@ Every public function and method of the `airlinesim` package (names without a le
 
 For each function: its signature as written in the code (a default value after =), what it does (the first paragraph of its docstring), a table of its arguments, and what it returns. The code keeps its short argument names (p for an airline, rid for a route, q for a page's query); the table gives each its name in words, its type, its meaning with the values it may take, and its default. Types are Python's: str, int, float, bool, list, dict, tuple; "airline id" and the other ids are str. A return value marked "from the code" is read from the function's return statements.
 
-1752 functions and methods in 106 modules; 2704 arguments, 2704 of them described.
+1754 functions and methods in 107 modules; 2713 arguments, 2713 of them described.
 
 ## actions
 
@@ -3990,6 +3990,28 @@ the Game page's red line (and the top of the airline's own pages) while the airl
 | p | airline | str | the airline's id, "P1" to "P4" |
 
 Returns: text (str) of the red line, or ""
+
+## geo
+
+Land and country borders under the maps (Richard 21 Dec 2026: "Yes, please add land masses (with an option for country borders)"). The shapes are Natural Earth's (public domain), simplified by tools/make_geo.py into data/geo/.
+
+### geo.map_layer(w, e, s, n, X, Y, W, H, borders=False)
+
+the SVG for the land (and, if asked, the country borders) of the view west w to east e, south s to north n, drawn under everything else on the map; "" when the shapes are missing
+
+| Argument | In words | Type | Meaning, values allowed, default |
+|---|---|---|---|
+| w | h | t |  |
+| e | h | t |  |
+| s | h | t |  |
+| n | h | t |  |
+| X | h | t |  |
+| Y | h | t |  |
+| W | h | t |  |
+| H | h | t |  |
+| borders | r | T | default False |
+
+Returns: a value or text (str) (from the code)
 
 ## market
 
@@ -16202,6 +16224,12 @@ the arrows drawn, the busiest first, with a key of line widths
 | fl | the Map's flows facts (pages.map.map_flows) | dict |  |
 
 Returns: text (str) (from the code)
+
+### views.map.map_borders_chosen
+
+whether the Map page last drew the country borders (its kept query), for the Combined page's small map
+
+Returns: true or false (from the code)
 
 ### views.map.page_map(q)
 

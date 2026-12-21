@@ -171,7 +171,12 @@ def page_airports(q, path="/airports", parts=None, facts=None):
             third = ""
         if second_q and not first_q and not got:
             third += ' <span class="muted">With no first choice, your second choice is bought at your turn in the draft.</span>'
-        send = '<div class="row" style="padding:2px 12px 6px"><span %s></span> %s</div>' % (w_lab, third) if third.strip() else ""
+        # Richard 21 Dec 2026 (Combined page: the choices grew when they were queued and shrank the next day, moving
+        # Your airports under them): the button row is always there, a button's height whatever it holds (an unseen
+        # button with no width keeps the height when the row holds a message or nothing)
+        third = ('<button type="button" disabled aria-hidden="true" tabindex="-1" style="visibility:hidden;width:0;padding-left:0;'
+                 'padding-right:0;border-left:0;border-right:0;margin:0;overflow:hidden">&#8203;</button>' + third)
+        send = '<div class="row" style="padding:2px 12px 6px"><span %s></span> %s</div>' % (w_lab, third)
         out.append('<form method="post" action="/action" id="rights_choices" style="margin:0">%s%s%s%s%s</form>' % (
             hidden("do", "buy_rights"), hidden("back", back), first_row, second_row, send)
             + "".join('<form method="post" action="/action" id="cxl_%s" hidden>%s%s%s</form>' % (

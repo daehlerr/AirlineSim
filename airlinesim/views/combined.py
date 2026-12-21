@@ -69,6 +69,10 @@ main{max-width:none}
 .cmb form.row>select{flex:1 1 0;min-width:0;width:auto}
 .cmb select[name^=stop]{width:4.1em;padding-left:2px;padding-right:0}
 .cmb #col_routes .card .row{gap:4px 4px}
+/* Richard 21 Dec 2026: a queued choice (its list, Cancel and "queued") stays on its one line, so the rows keep their height
+   and Your airports under them does not move */
+.cmb #rights_choices .row.card{flex-wrap:nowrap;white-space:nowrap}
+.cmb #rights_choices .row.card select{flex:1 1 0!important;min-width:0}
 /* to-do 533: the Name box narrower, so Keep last and Create stay on its line */
 .cmb #col_routes input[name=name]{width:10em;min-width:0}
 </style>"""

@@ -1,6 +1,6 @@
 # AirlineSim (Python port)
 
-> **Build 106d (17 Dec 2026).** To play: download this repository (green **Code** button, then **Download ZIP**), unzip it, and double-click *Start AirlineSim (Windows).bat* (Windows) or *Start AirlineSim (Mac).command* (Mac), or run `python3 run.py`. Python 3.8 or later is all it needs. New players start with **docs/INSTALL.pdf** and **docs/USER_MANUAL.pdf**.
+> **Build 106g (21 Dec 2026).** To play: download this repository (green **Code** button, then **Download ZIP**), unzip it, and double-click *Start AirlineSim (Windows).bat* (Windows) or *Start AirlineSim (Mac).command* (Mac), or run `python3 run.py`. Python 3.8 or later is all it needs. New players start with **docs/INSTALL.pdf** and **docs/USER_MANUAL.pdf**.
 >
 > Folders: `airlinesim/` the game, `data/` airports, aircraft and history tables, `docs/` every document (Markdown and PDF), `tests/` the test suite (`python3 tests/run_tests.py`), `tools/` helper scripts, `lib/` the ready-built fast C++ engine for Linux and Windows, and `engine_cpp/` that engine's source code.
 

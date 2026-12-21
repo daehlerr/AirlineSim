@@ -6,6 +6,28 @@ What each build added, newest first: one entry per build, with the to-do numbers
 
 From build 30 on there is only the Python version; the Wolfram (Mathematica) version stays at build 29.
 
+## Build 106g (21 Dec 2026)
+
+Built on build 106f.
+
+- **Land on the maps** (to-do 548): the Map page, the small map on the Combined page and the preview of the next game's world now draw the land, its coasts and the big lakes under the routes and airports, in light and dark colors. *Country borders* on the Map page adds the borders between countries as dashed lines (off at first; the small map follows the Map page's choice). The shapes are Natural Earth's public-domain coastlines and borders, simplified to about 330 KB in data/geo/ (tools/make_geo.py makes them); views wider than 100 degrees use the coarser shapes. Shuffled worlds keep every airport in its real place, so the land is right there too. The borders are today's.
+- The User's manual's two Map pictures are taken again, so they show the land.
+- Baselines unchanged: no game rule changed.
+
+## Build 106f (21 Dec 2026)
+
+Built on build 106e.
+
+- **The scroll bar of a long list is always in the window** (to-do 547): *To replace* (Order an aircraft) opened as a box as wide as its longest entry, starting under the list; on the Combined page, in the right-hand column, it ran past the right edge of the window, so its scroll bar was off screen and only the first 14 aircraft could be chosen. An open list wider than the room to its right now moves left, so all of it, its scroll bar too, is inside the window, on every page.
+- Baselines unchanged: no game code changed.
+
+## Build 106e (21 Dec 2026)
+
+Built on build 106d.
+
+- **Lists keep where you scrolled them** (to-do 546): on the Combined page, *Your airports* went back to its top after a choice was submitted and again after the next day, because the place inside that box was never kept. Now every list with its own scroll bar (each long table, *Your airports*, a box open over the page) is put back where it was after every button and every day played. Each list is kept by its name, not by its place on the page, so a message that comes or goes above it cannot hand its place to another list. The page itself is put back so the first list in view stands where it stood on the screen, even when something above it grew or shrank. The landing-rights choices also keep one height: a queued choice (its list, *Cancel* and *queued*) stays on one line on the Combined page, and the row under the choices keeps a button's height when it holds a message or nothing.
+- Baselines unchanged: no game code changed.
+
 ## Build 106d (17 Dec 2026)
 
 Built on build 106c.

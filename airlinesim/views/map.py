@@ -3,12 +3,13 @@ import math
 import urllib.parse
 
 from .. import data as D
+from .. import geo as GEO
 from .. import regional as RG
 from .. import reports as RP
 from .. import util as U
 from .common import day, route_tag
 from .reports import latest_words
-from ..web import (PLAYER_SYMBOLS, color_of, ensure_player, esc, hidden, layout, rgb, select, svg_symbol, symbol_icon, symbol_of, table)
+from ..web import (PLAYER_SYMBOLS, UI, color_of, ensure_player, esc, hidden, layout, rgb, select, svg_symbol, symbol_icon, symbol_of, table)
 
 
 # ---------- map ----------
@@ -396,6 +397,7 @@ def page_map_preview(q):
     svg = ['<svg id="routemap" viewBox="0 0 %.0f %.0f" width="100%%" style="max-width:%.0fpx;background:var(--map-bg);'
            'border:1px solid var(--line)" role="img" aria-label="Preview of the next game\'s world">' % (Wd, H, Wd),
            '<style>.lbl{paint-order:stroke;stroke:var(--label-halo);stroke-width:3px;stroke-linejoin:round}</style>']
+    svg.append(GEO.map_layer(w, e, s, n, X, Y, Wd, H, map_borders_chosen()))     # to-do 548: the land, as on the Map
     grid = 30 if e - w > 90 else (10 if e - w > 30 else 5)
     gx = grid * math.ceil(w / grid)
     while gx <= e:
@@ -804,6 +806,12 @@ def flow_table(fl):
 NOT_PUBLIC_CELL = '<span title="another airline\'s: not public" style="display:block;min-height:1em">&nbsp;</span>'
 
 
+def map_borders_chosen():
+    """to-do 548: whether the Map page last drew the country borders (its kept query), for the Combined page's small map"""
+    kept = (UI.get("pages") or {}).get("map", "")
+    return dict(urllib.parse.parse_qsl(kept)).get("borders") == "1"
+
+
 def page_map(q):
     if q.get("preview") == "next":
         return page_map_preview(q)
@@ -864,6 +872,10 @@ def page_map(q):
     svg = ['<svg id="routemap" viewBox="0 0 %.0f %.0f" width="100%%" style="max-width:%.0fpx;background:var(--map-bg);border:1px solid var(--line);'
            'touch-action:none;cursor:grab" role="img" aria-label="Route map" data-box="%.4f,%.4f,%.4f,%.4f">' % (W, H, W, w, e, s, n),
            '<style>.lbl{paint-order:stroke;stroke:var(--label-halo);stroke-width:3px;stroke-linejoin:round}</style>']
+    # to-do 548 (Richard 21 Dec 2026): the land and its coasts under everything, the country borders when ticked (the
+    # small map follows the Map page's choice)
+    borders = q.get("borders") == "1" if not mini else map_borders_chosen()
+    svg.append(GEO.map_layer(w, e, s, n, X, Y, W, H, borders))
     grid = 30 if e - w > 90 else (10 if e - w > 30 else 5)
     gx = grid * math.ceil(w / grid)
     while gx <= e:
@@ -1166,7 +1178,9 @@ def page_map(q):
             'in proportion to the travellers it makes) or to its people"><input type="checkbox" '
             'name="size" value="1"%s> show size by</label> %s <span class="nw">Highlight route %s</span> '
             '<span class="nw" title="only the routes flown by this aircraft type, or by the short- or long-haul types; the counts count only them">'
-            'Aircraft %s</span> %s<button>Draw map</button></div></form>' % (
+            'Aircraft %s</span> <label class="nw" title="the borders between countries, as dashed lines over the land (the small map '
+            'on the Combined page follows this choice)"><input type="checkbox" name="borders" value="1"%s> country borders</label> '
+            '%s<button>Draw map</button></div></form>' % (
                 select("region", region_opts, region), "" if region == "around" else ' style="display:none"', select("center", ap_opts, center),
                 select("radius", [(v, v) for v in (250, 500, 750, 1000, 1500, 2000, 3000)], int(radius)),
                 hidden("box", "%.4f,%.4f,%.4f,%.4f" % (w, e, s, n)) if view else "",
@@ -1174,7 +1188,7 @@ def page_map(q):
                 select("labels", [(v, v) for v in ("Codes", "City names", "None")], labels), " checked" if names else "",
                 " checked" if counts else "", " checked" if size else "",
                 select("sizeby", [("market", "market"), ("population", "population")], sizeby), select("highlight", route_opts, highlight),
-                select("fleet", fleet_opts, fleet), trace_box))
+                select("fleet", fleet_opts, fleet), " checked" if borders else "", trace_box))
     flt = {"all": "", "short": ", short-haul aircraft", "long": ", long-haul aircraft"}.get(fleet, ", %s aircraft" % fleet)
     heading = '<h2 id="maphead">%s%s (as of %s) %s</h2>' % (esc(title), esc(flt), esc(U.date_string(U.current_date())), " ".join(
         '<span style="color:%s">%s %s</span>' % (rgb(color_of(x)), symbol_icon(x, rgb(color_of(x)), 14), esc(name_of[x])) for x in ps))

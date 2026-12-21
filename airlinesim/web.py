@@ -971,10 +971,12 @@ CSS = """
 .findhl { outline: 3px dashed #d08000 !important; outline-offset: 3px; scroll-margin: 40vh; }
 .findhl::before { content: "\\25B6\\00a0 found: "; font-weight: 700; color: #d08000; }
 :root { --bg:#fbfbfd; --fg:#1d1d22; --muted:#6b6b76; --line:#d5d5de; --head:#eceef4; --accent:#1f5fbf; --card:#ffffff;
-        --ok:#1d7a3a; --warn:#a85b00; --bad:#b3261e; --map-bg:#eef4ff; --map-grid:#cfd6e3; --map-pt:#727280; --map-pend:#a3a3ad; --label-halo:#ffffff; }
+        --ok:#1d7a3a; --warn:#a85b00; --bad:#b3261e; --map-bg:#eef4ff; --map-grid:#cfd6e3; --map-pt:#727280; --map-pend:#a3a3ad; --label-halo:#ffffff;
+        --map-land:#fbf8ee; --map-coast:#a9b4c6; --map-border:#b8a993; }
 @media (prefers-color-scheme: dark) {
   :root { --bg:#16171b; --fg:#e6e6ea; --muted:#9a9aa6; --line:#3a3c45; --head:#24262d; --accent:#7fb0ff; --card:#1d1f24;
-          --ok:#6fcf8f; --warn:#e0a050; --bad:#ff8a80; --map-bg:#1b2333; --map-grid:#2f3a4f; --map-pt:#9a9aa8; --map-pend:#6c7384; --label-halo:#1b2333; }
+          --ok:#6fcf8f; --warn:#e0a050; --bad:#ff8a80; --map-bg:#1b2333; --map-grid:#2f3a4f; --map-pt:#9a9aa8; --map-pend:#6c7384; --label-halo:#1b2333;
+          --map-land:#262d3b; --map-coast:#4a5871; --map-border:#6a6f7c; }
 }
 * { box-sizing: border-box; }
 /* to-do 264 (Richard 13 Nov 2026: scroll bars that hide themselves hid one of his airports): wherever a box or the page
@@ -2166,7 +2168,11 @@ JS = r"""
       s.size = Math.min(s.options.length, 14);
       var h = s.offsetHeight, top = r.top;
       if (top + h > window.innerHeight - 4) top = Math.max(4, window.innerHeight - h - 4);
-      s.style.left = Math.max(0, r.left) + 'px'; s.style.top = top + 'px';
+      // Richard 21 Dec 2026 (To replace on the Combined page: the list was cut off with no scroll bar): an open list wider
+      // than the room to its right moves left, so all of it, its scroll bar too, is inside the window
+      var left = Math.max(0, r.left), w = s.offsetWidth;
+      if (left + w > document.documentElement.clientWidth - 4) left = Math.max(4, document.documentElement.clientWidth - w - 4);
+      s.style.left = left + 'px'; s.style.top = top + 'px';
       s.focus({ preventScroll: true });
       var cur = s.options[s.selectedIndex];
       if (cur) s.scrollTop = Math.max(0, cur.offsetTop - s.clientHeight / 2);
@@ -2194,14 +2200,36 @@ JS = r"""
   // it was: the window's scroll, each table box's own scroll, and the box or button that had the focus. Not when the
   // answer is a refusal pointing at a line to fix, a form opening another window, or a form marked data-jump (its own
   // place on the page is the point)
+  // Richard 21 Dec 2026 (Combined page: he scrolled Your airports to the part he wanted; after a choice was queued and
+  // the day moved on, the list was back at its top. STANDING REQUEST: "Please don't change the focus of my lists. Please
+  // restore them where I had them before."): every list box that scrolls on its own (table boxes, Your airports, boxes
+  // open over the page) is kept by name (the nearest id around it and its class), not by its place in the page, so a
+  // message that comes or goes above it cannot hand its place to another box; and the page itself is put back so the
+  // first list box in view stands where it stood, even when something above it grew or shrank
+  var boxList = function () {
+    var seen = {};
+    return [].slice.call(document.querySelectorAll('.tw.scr, .scrollbox, .cyours, .xbox, [data-keepscroll]')).map(function (b) {
+      var a = b.parentNode && b.parentNode.closest ? b.parentNode.closest('[id]') : null;
+      var k = (b.id || ((a ? a.id : '') + '|' + b.className.replace(/\s+/g, '.')));
+      seen[k] = (seen[k] || 0) + 1;
+      return { k: k + '#' + seen[k], b: b };
+    });
+  };
   var placeOf = function (f) {
     var el = document.activeElement, foc = null;
     if (el && el !== document.body && el.form === f && el.name) {
       var dv0 = (f.querySelector('input[name=do]') || {}).value || '';
       foc = { id: el.id || '', name: el.name, tag: el.tagName, val: el.tagName === 'BUTTON' || el.type === 'checkbox' || el.type === 'radio' ? el.value : '', fdo: dv0, fa: f.getAttribute('action') || '' };
     } else if (el && el.id) foc = { id: el.id };
-    var boxes = [].slice.call(document.querySelectorAll('.tw.scr, .scrollbox')).map(function (b) { return [b.scrollTop, b.scrollLeft]; });
-    return { p: location.pathname, h: location.hash, y: window.scrollY, x: window.scrollX, b: boxes, f: foc, t: Date.now() };
+    var bl = boxList(), boxes = {}, anc = null;
+    bl.forEach(function (e) {
+      boxes[e.k] = [e.b.scrollTop, e.b.scrollLeft];
+      if (!anc && getComputedStyle(e.b).position !== 'fixed') {
+        var r = e.b.getBoundingClientRect();
+        if (r.bottom > 0 && r.top < window.innerHeight) anc = { k: e.k, top: r.top };
+      }
+    });
+    return { p: location.pathname, h: location.hash, y: window.scrollY, x: window.scrollX, b: boxes, a: anc, f: foc, t: Date.now() };
   };
   // build 74z (Richard 14 Nov 2026: he pressed Buy a route study, could not tell it was taken, and pressed again): once a
   // button of an alert line (or of any form posting an action) is pressed, every button of that line or form greys out at
@@ -2260,8 +2288,14 @@ JS = r"""
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     var back2 = function () {
       window.scrollTo(kept.x || 0, kept.y);
-      var bs = document.querySelectorAll('.tw.scr, .scrollbox');
-      (kept.b || []).forEach(function (v, i) { if (bs[i]) { bs[i].scrollTop = v[0]; bs[i].scrollLeft = v[1]; } });
+      var kb = kept.b || {}, bl = boxList();
+      bl.forEach(function (e) { var v = kb[e.k]; if (v) { e.b.scrollTop = v[0]; e.b.scrollLeft = v[1]; } });
+      if (kept.a) bl.some(function (e) {
+        if (e.k !== kept.a.k) return false;
+        var d = e.b.getBoundingClientRect().top - kept.a.top;
+        if (Math.abs(d) >= 1) window.scrollBy(0, d);
+        return true;
+      });
     };
     var refocus = function () {
       var k = kept.f, el = null;

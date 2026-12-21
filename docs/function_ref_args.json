@@ -10829,6 +10829,19 @@
      "flying cost: dollars per month its flights cost at the type's hourly cost"
     ]
    }
+  },
+  "geo.map_layer": {
+   "args": {
+    "w": "the view's west edge, in degrees of longitude",
+    "e": "the view's east edge, in degrees of longitude (may pass 180)",
+    "s": "the view's south edge, in degrees of latitude",
+    "n": "the view's north edge, in degrees of latitude",
+    "X": "the map's function from longitude to x on the drawing",
+    "Y": "the map's function from latitude to y on the drawing",
+    "W": "the drawing's width",
+    "H": "the drawing's height",
+    "borders": "True to draw the country borders too (the Map page's country borders box)"
+   }
   }
  }
 }

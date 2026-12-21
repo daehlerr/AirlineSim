@@ -394,7 +394,7 @@ Each page's `data`, from a short game (Atlanta, January to March 1946: Chicago b
 | `this_game.acting_type` | text | `"Human"` |
 | `this_game.aircraft_types` | list of text | `["DC-3", "DC-4", "DC-6", "Viscount", "B707", "Electra", "B720", "DC-9-10", "B737", "B74...` |
 | `this_game.acting_as` | reference | `{"ref": "airline", "id": "P1", "name": "Me"}` |
-| `this_game.build` | text | `"2026-12-17.106d"` |
+| `this_game.build` | text | `"2026-12-21.106g"` |
 | `this_game.folder` | text | `"<game folder>"` |
 | `setup` | object | `{"next_game": {"error": null, "date": "1946-01-01", "aircraft": "DC-3", "era_type": "DC...` |
 | `setup.next_game` | object | `{"error": null, "date": "1946-01-01", "aircraft": "DC-3", "era_type": "DC-3", "cash": 5...` |
@@ -906,7 +906,7 @@ Each page's `data`, from a short game (Atlanta, January to March 1946: Chicago b
 | `kind` | text | `""` |
 | `find` | text | `""` |
 | `matching` | number | `13` |
-| `lines` | list of text | `["2026-12-17 15:03:05 \| game 01 Jan 1946 \| GAME \| Jan 1946: landing rights may be bough...` |
+| `lines` | list of text | `["2026-12-21 19:48:51 \| game 01 Jan 1946 \| GAME \| Jan 1946: landing rights may be bough...` |
 | `game_admin` | true/false | `false` |
 
 ### compare

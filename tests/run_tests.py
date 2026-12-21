@@ -9163,7 +9163,7 @@ def _build74y(W):
     try:
         W.UI["player"] = "P1"
         h = page_fleet({})
-        js = h[h.find("var placeOf"):h.find("if (/[?&]saved=1/")]
+        js = h[h.find("var boxList"):h.find("if (/[?&]saved=1/")]
         check("74y: every form on every page keeps the page's place: the window's scroll, each table box's scroll and the "
               "focused box, not only the clock and Map buttons",
               "var placeOf" in h and "dv === 'advance'" not in h and "keepPlace(f)" in js and "preventScroll" in js
@@ -10050,6 +10050,71 @@ def aging_checks():
           "PoliciesWeighAge off, no renewal and no saving; renewal only with RenewSameType on (off by default)" % ("%.0f" % on[0][0] if on else "no"),
           plain == [] and len(on) == 1 and on[0][2]["Type"] == "DC-3" and on[0][3] == "DC-3" and on[0][0] <= st["PaybackMonths"]
           and sav[0] > 0 > sav[1] and off == [] and D.age_saving("DC-3", 1946, 0, 1000.0) == 0.0)
+
+
+def build106e_checks():
+    """build 106e (Richard 21 Dec 2026, to-do 546): lists keep where they were scrolled after a button or the next day
+    (Your airports on the Combined page among them, kept by name, not by place); the landing-rights choices keep one
+    height whether a choice is queued or not"""
+    print("Build 106e: lists keep their place")
+    import re as _re
+    from airlinesim import web as W, ways as WY
+    from airlinesim.views.combined import page_combined
+    G.new_game(home_base="NYC", players=[{"Name": "Me", "Type": "Human"}, {"Name": "C", "Type": "Computer"}])
+    W.UI["player"], W.UI["admin"] = "P1", False
+    js = W.JS
+    check("546: every list box that scrolls on its own is kept, Your airports (.cyours) and boxes over the page among them, "
+          "by name (nearest id and class), not by its place on the page",
+          "var boxList = function ()" in js and "'.tw.scr, .scrollbox, .cyours, .xbox, [data-keepscroll]'" in js
+          and "boxes[e.k] = [e.b.scrollTop, e.b.scrollLeft];" in js and "var v = kb[e.k];" in js
+          and "querySelectorAll('.tw.scr, .scrollbox')" not in js)
+    check("546: the page is put back so the first list box in view stands where it stood, even when something above it "
+          "grew or shrank", "anc = { k: e.k, top: r.top }" in js and "window.scrollBy(0, d);" in js)
+    old = WY.chosen()
+    try:
+        WY.set_way("classic")
+        h0 = page_combined({})
+        form0 = h0[h0.find('id="rights_choices"'):h0.find("</form>", h0.find('id="rights_choices"'))]
+        code = _re.search(r'<select name="code"[^>]*>.*?<option value="([A-Z]{3})"', h0, _re.S).group(1)
+        r = W.do_action({"do": "buy_rights", "code": code, "back": "/combined"})
+        h1 = page_combined({})
+        form1 = h1[h1.find('id="rights_choices"'):h1.find("</form>", h1.find('id="rights_choices"'))]
+        check("546: with a choice queued (%s) the choices keep their button row (an unseen button keeps its height), "
+              "as they have it before" % r[:40],
+              "queued</span>" in form1 and form0.count('<div class="row" style="padding:2px 12px 6px">') == 1
+              and form1.count('<div class="row" style="padding:2px 12px 6px">') == 1
+              and 'aria-hidden="true" tabindex="-1" style="visibility:hidden;width:0' in form1)
+        check("546: on the Combined page a queued choice (its list, Cancel and queued) stays on its one line",
+              ".cmb #rights_choices .row.card{flex-wrap:nowrap;white-space:nowrap}" in h1)
+        check("547: a long list opened as a box moves left when it is wider than the room to its right, so its scroll bar "
+              "is inside the window (To replace on the Combined page went past the right edge)",
+              "if (left + w > document.documentElement.clientWidth - 4) left = Math.max(4, document.documentElement.clientWidth - w - 4);" in W.JS
+              and "s.style.left = left + 'px';" in W.JS)
+        # to-do 548 (Richard 21 Dec 2026): land, coasts and lakes under the maps; country borders when ticked
+        from airlinesim import geo as GEO
+        from airlinesim.views.map import page_map
+        hm = page_map({"region": "World", "cf": "1"})
+        hb = page_map({"region": "North America", "cf": "1", "borders": "1"})
+        check("548: the Map draws the land (with coasts and lakes) under everything else, and a country borders box, off at first",
+              'id="maplandlayer"' in hm and hm.find('id="maplandlayer"') < hm.find('stroke="var(--map-grid)"')
+              and 'fill="var(--map-land)"' in hm and 'name="borders" value="1">' in hm and 'id="mapborders"' not in hm
+              and 'id="mapborders"' in hb and 'name="borders" value="1" checked' in hb)
+        W.UI.setdefault("pages", {})["map"] = "region=World&cf=1&borders=1"
+        hc = page_combined({})
+        W.UI["pages"]["map"] = "region=World&cf=1"
+        hc0 = page_combined({})
+        check("548: the Combined page's small map draws the land and follows the Map page's country borders",
+              'id="maplandlayer"' in hc and 'id="mapborders"' in hc and 'id="maplandlayer"' in hc0 and 'id="mapborders"' not in hc0)
+        X = lambda lon: (lon - 130.0) / 105.0 * 1100.0
+        Y = lambda lat: (65.0 - lat) / 90.0 * 900.0
+        pac = GEO.map_layer(130.0, 235.0, -25.0, 65.0, X, Y, 1100.0, 900.0)
+        hawaii = any(760 < float(xy.split()[0]) < 800 and 430 < float(xy.split()[1]) < 480
+                     for xy in pac.split('<path d="')[1].split('"')[0].replace("M", "L").replace("Z", "").split("L") if xy.strip())
+        check("548: a view past 180 degrees east (the Pacific) draws the land there too (Hawaii at about 155 W)", hawaii)
+        sizes = sum(os.path.getsize(os.path.join(D.data_directory(), "geo", f)) for f in os.listdir(os.path.join(D.data_directory(), "geo")))
+        check("548: the land and border shapes stay small (%d bytes)" % sizes, 100000 < sizes < 500000)
+    finally:
+        WY.set_way(old)
 
 
 def build106a_checks():
@@ -13284,6 +13349,7 @@ def groups(quick):
     gs.append(("build104_checks", build104_checks))
     gs.append(("build105_checks", build105_checks))
     gs.append(("build106a_checks", build106a_checks))
+    gs.append(("build106e_checks", build106e_checks))
     gs.append(("aging_checks", aging_checks))
     gs.append(("federation_checks", federation_checks))
     gs.append(("federation_f1_checks", federation_f1_checks))

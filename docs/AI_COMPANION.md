@@ -1,6 +1,6 @@
 # AirlineSim: companion for an AI assistant
 
-*Build 2026-12-17.106d.*
+*Build 2026-12-21.106g.*
 
 *Written for an AI assistant such as Claude. A player attaches this file (AI_COMPANION.pdf or .md) to a chat, then asks questions about AirlineSim. Part 1 is a briefing written for the assistant. Part 2 is the latest build history, the only part that says what changed and when. Part 3 is the full text of How the game works, the game's own manual. Every build regenerates this file (tools/companion.py), so it matches the build it came with.*
 
@@ -120,6 +120,28 @@ The game is reproducible: the same seed, settings and actions give the same resu
 
 *From docs/BUILD_HISTORY.md: the latest 6 builds, newest first. Earlier builds are in that file.*
 
+### Build 106g (21 Dec 2026)
+
+Built on build 106f.
+
+- **Land on the maps** (to-do 548): the Map page, the small map on the Combined page and the preview of the next game's world now draw the land, its coasts and the big lakes under the routes and airports, in light and dark colors. *Country borders* on the Map page adds the borders between countries as dashed lines (off at first; the small map follows the Map page's choice). The shapes are Natural Earth's public-domain coastlines and borders, simplified to about 330 KB in data/geo/ (tools/make_geo.py makes them); views wider than 100 degrees use the coarser shapes. Shuffled worlds keep every airport in its real place, so the land is right there too. The borders are today's.
+- The User's manual's two Map pictures are taken again, so they show the land.
+- Baselines unchanged: no game rule changed.
+
+### Build 106f (21 Dec 2026)
+
+Built on build 106e.
+
+- **The scroll bar of a long list is always in the window** (to-do 547): *To replace* (Order an aircraft) opened as a box as wide as its longest entry, starting under the list; on the Combined page, in the right-hand column, it ran past the right edge of the window, so its scroll bar was off screen and only the first 14 aircraft could be chosen. An open list wider than the room to its right now moves left, so all of it, its scroll bar too, is inside the window, on every page.
+- Baselines unchanged: no game code changed.
+
+### Build 106e (21 Dec 2026)
+
+Built on build 106d.
+
+- **Lists keep where you scrolled them** (to-do 546): on the Combined page, *Your airports* went back to its top after a choice was submitted and again after the next day, because the place inside that box was never kept. Now every list with its own scroll bar (each long table, *Your airports*, a box open over the page) is put back where it was after every button and every day played. Each list is kept by its name, not by its place on the page, so a message that comes or goes above it cannot hand its place to another list. The page itself is put back so the first list in view stands where it stood on the screen, even when something above it grew or shrank. The landing-rights choices also keep one height: a queued choice (its list, *Cancel* and *queued*) stays on one line on the Combined page, and the row under the choices keeps a button's height when it holds a message or nothing.
+- Baselines unchanged: no game code changed.
+
 ### Build 106d (17 Dec 2026)
 
 Built on build 106c.
@@ -157,42 +179,6 @@ Built on build 106a.
 
 - **The tests pass on Windows itself.** Run in Windows 11 (not WSL), build 106a had 14 failures, none in the game's rules: nine checks need the weekly split by airline, whose airline processes Windows cannot start (they are now skipped there, each saying why, and the 3-year test game is held to its result with the split off); two documentation checks read files in Windows' own text encoding instead of UTF-8; and *Export to Claude* failed when the exports folder was on another drive or network share than the game folder (Windows has no relative path between them), which also left a PROBLEM line in the log. Export to Claude now names the file by its full path then, and the tests no longer open Explorer.
 - Baselines unchanged. 1793 tests (1782 run and 9 skipped on Windows).
-
-### Build 106a (8 Dec 2026)
-
-Built on build 106.
-
-- **The Computer policy is called Simple** (to-do 534): the computer airlines have long played Autopilot, each with a few settings varied, so the built-in policy named Computer (their older, leaner play) misled. Its orders are unchanged; a save, a Players table, or a remembered choice that names Computer gets Simple. The Policy page now says which policy the computers play and how they vary, so you can load Autopilot to play as they do. The Game page's Players notes say that Policy at start puts a policy in force at once for an airline that has none during a game, and what a computer left at "by type" plays.
-- The C++ engine is unchanged (no rule changed). Baselines unchanged. 1793 tests.
-
-### Build 106 (8 Dec 2026)
-
-Built on build 105b.
-
-- **The Combined page fits a smaller screen** (to-do 529): its top bar leaves out the message about choosing the way to play and setting the game up, the status line sits right of the game date, and the build sits right of Cash available; the small map opens from a *Small map* button in a box over the page; the landing-rights pane is three rows on the Airports and Combined pages: First choice, Second choice, then one row with the button (*Submit choices*, *Buy* or *Queue second choice*) or a short message such as *Bought this month: PHL*; labels sit on the line of their lists; the route advice note and the Fleet column's delivery words are behind **?** buttons; Create a route's airport boxes take two rows; Your airports no longer shows a stray sideways scroll bar and is six rows tall on any screen (it was 30% of the window's height); aircraft without a usable route are named in a box that opens over the page, from the fourth month of the game on, instead of a red line above the columns (closed, it stays closed for that day and those aircraft; the other pages keep the red line).
-
-- **Keep last, and routes made by hand** (to-do 533): every route has a *Keep last* tick box (off unless ticked; in *Your routes* on the Routes and Combined pages, and on *Create a route*), for every airline, the computers too. While it is ticked, no policy order takes the route's last aircraft off it or deletes it, so a skeleton network stays flown for coverage. Routes made by hand are no longer left alone: Trim losers, Rebalance, Profit guard and Replace treat them as the policy's own when they take aircraft off, and Trim losers deletes them once empty (*delete_empty_hand_created_routes* now on by default). Improve routes and Serve's milk runs may change the stops of any route, whoever made it, unless Keep last is ticked: Keep last keeps a route's structure, its stops too (Improve routes' *all_routes* setting is gone; an old policy that has it still reads). The warnings about losing routes the policy cannot touch now name routes with Keep last on. The C++ engine plays the same rule.
-
-- **The small map's region** (to-do 532): the Combined page's *Small map* box has a *Region* list: North America, Europe, Asia and Pacific (India east to Hawaii), World, and the Map page's other regions. The map is drawn again in its box at once, and the choice is kept between days and runs.
-
-- **Policy at start reaches an airline with no policy** (to-do 531): set on the Game page during a game, it puts the policy in force at once for an airline that has none (one played by hand, for example after Classic), instead of waiting for a new game; an airline with a policy keeps it. The idle-cash warnings say when no policy is in force, with a link to *Load policy* on the Policy page. Before, a game switched from Classic to Enhanced with Policy at start set to Computer kept playing by hand, and its cash sat idle.
-
-- **The sort of airports for sale stays where you put it** (to-do 530): the Airports and Combined pages share the sorts chosen (airports for sale, Your airports, distances from), which last over days, other forms on the page, and restarts. Before, a form without the sort, such as Try a route, sent the list back to nearest first.
-
-- **C++ engine:** plays the Keep last rule and the new rule for routes made by hand (to-do 533); engine and Python agree on the kept games and day by day on a 1948 save played 120 days. The engine source in this build is *AirlineSim_cpp_engine_source_build_106.zip*.
-- Baselines unchanged. 1788 tests.
-
-### Build 105b (7 Dec 2026)
-
-Built on build 105a.
-
-- **The Combined page's small map** shows every airport's code (to-do 523), not only those where an airline holds rights.
-- **Airport lists start with the city name again** (to-do 525), then the price, the distance, the market, and the growth, so typing a city's first letter picks it in any sort (a list picks by the start of a line; build 105 had put the price first).
-- **Your airports on the Combined page has an obvious scroll bar** (to-do 526): the box keeps its fixed height, so nothing moves, and a wide vertical scroll bar, always shown just right of the Miles column, says that more rows lie below.
-- **Your airports on the Combined page sorts by usable date** (to-do 527): its *Usable from* column gives every airport the date it became or becomes usable (the home base: the game's first day; *(p)* after the date of one still pending), so clicking the heading sorts by date, as the *date usable* sort does.
-- **Route outlook follows your changes from the Combined page** (to-do 528): its window is worked out again after every change, as on the Routes page, and has *Work it out again*; the Dashboard's panel stays monthly. Build 105 kept the window's address as the Routes page's last place, so the menu's Routes then opened the bare monthly outlook without that button; such an address is no longer kept, and one kept earlier is dropped.
-- **Waiting for the end of today on the Combined page** (to-do 524): each queued action waits at the bottom of its own column: landing rights under Airports, aircraft orders, sales, and route assignments under Fleet, everything else under Routes.
-- Baselines unchanged.
 
 ## Part 3. How the game works (the game's manual)
 
@@ -627,6 +613,7 @@ The id of an aircraft you still own opens its window, and its route opens the ro
 - **Routes.** A solid line is a route with aircraft on it; a dotted line has none. Each airline has its own symbol, drawn on its routes and its airports: × Player 1, △ Player 2, + Player 3, ▽ Player 4. With one airline shown, the number of its aircraft on each leg is drawn too.
 - **Airports.** A small black circle means rights there are usable; grey means they are bought but not yet usable; a dotted circle is an airport not open yet (Brasilia before 1960). Point at an airport to see who holds rights there, its market, its people and its income. In a Regional game each shared port has a bold black ring.
 - **Market size.** With *Show size* ticked, a shaded circle around each airport grows with its market (people times income per head). The legend's circle is the market of a city of one million people at 1946 US income; *Map.CircleSize* on the Settings page sets the scale.
+- **Land.** The land is drawn under the routes and airports, with its coasts and the big lakes; the sea is the map's blue. Tick *country borders* to add the borders between countries as dashed lines; the small map on the Combined page and the preview of the next game's world follow that choice. A view wider than 100 degrees uses coarser shapes, a narrower one finer shapes. The shapes are Natural Earth's (public domain), simplified (data/geo/, made by tools/make_geo.py). Country borders are today's, not those of the year in the game.
 - **Moving around.** Turn the mouse wheel to zoom and drag to pan, or use the + − and arrow buttons and keys, and *World* to go back. *Region* jumps to a part of the world, or to *Within N miles of* a city, drawn as a dashed circle.
 - **What to draw.** Route names, aircraft counts and airport labels can be ticked on or off. *Highlight route* picks out one route; *Aircraft* shows only the routes flown by one type or by short- or long-haul types. The filter of the routes table under the map filters the map too.
 - **Flow mode.** *Traveller paths* draws where the travellers on one leg started and where they were going (section 17).
@@ -1201,11 +1188,11 @@ Several people can play over a network, each in a browser of their own. The host
 
 #### 10.21 Pages that keep their place
 
-- **Every button and selection** brings the page back where it was: the window's scroll, the scroll inside each long table's box, and the box that had the focus. A button that does something without opening another page (*Create* in a route study, the alert lines' *OK* and *Not now*, the clock buttons) leaves you on the same page. A page goes elsewhere only when a refusal sends it to the line to fix, the answer opens a place of its own on the page, or the button is meant to take you elsewhere.
+- **Every button and selection** brings the page back where it was: the window's scroll, the scroll inside each list's own box (each long table, *Your airports* on the Combined page, a box open over the page), and the box that had the focus. Each list keeps its own place even when a message above it comes or goes (a choice queued, then bought the next day): the first list in view is put back where it stood on the screen. On the Airports and Combined pages the landing-rights choices keep the same height whether a choice is queued or not. A button that does something without opening another page (*Create* in a route study, the alert lines' *OK* and *Not now*, the clock buttons) leaves you on the same page. A page goes elsewhere only when a refusal sends it to the line to fix, the answer opens a place of its own on the page, or the button is meant to take you elsewhere.
 - **Pages reopen where you left them** in this browser tab, and the aircraft window keeps one place for every aircraft.
 - **Choices not yet used are kept.** Each switch on the Game page (Route advice, Stop the clock, Sound, the weekly split and the rest) is sent as soon as it is ticked; the choices typed into *Start a new game* and not yet used (*World*, *Home base*, the last year and the other boxes) are kept in the browser tab and put back.
 - **A button pressed once** greys out its form at once and is outlined and ticked, so a second press is not sent.
-- **Long lists** (more than 12 entries) open as a box on the page, 14 entries high, with a scroll bar always shown; the arrow keys and Enter choose, Esc closes.
+- **Long lists** (more than 12 entries) open as a box on the page, 14 entries high, with a scroll bar always shown; the arrow keys and Enter choose, Esc closes. A box wider than the room to its right moves left, so all of it, its scroll bar too, is inside the window.
 - **Notes said once:** a note that would repeat down a table is written once in a notes box, and each cell says *(see note N)*. On the Fleet page the advice for aircraft without a route is in a box above the table.
 
 #### 10.22 Playing days, weeks, months or years
