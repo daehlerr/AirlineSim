@@ -1,0 +1,26 @@
+@startuml sv10c
+' AirlineSim build 50: DoDAF SV-10c, a player's purchase from the click to its effect (to-do 57).
+skinparam monochrome true
+actor Player
+participant "Web browser" as B
+participant "web.py" as W
+participant "actions / fleet" as F
+participant "simulation" as Sim
+participant "util" as U
+Player -> B : click Order (key R)
+B -> W : POST /action do=buy_aircraft
+W -> F : buy_aircraft(p, type, split)
+F -> F : checks: cash after today's queued purchases,\nfleet limit, warning before an order
+F --> W : "Queued: ..." or "Rejected: ... how to fix"
+W --> B : 303 redirect, status line
+B -> W : GET /fleet
+W --> B : page (the order shows as queued)
+Player -> B : Next day (key D)
+B -> W : POST /action do=advance
+W -> Sim : advance_with_stops(1)
+Sim -> F : process_queue() at the end of the day
+F -> U : adjust_cash(-price), order record
+Sim --> W : stop reasons, if any
+W --> B : 303 redirect, new date
+note over W, Sim : Each request holds one lock. Since build 49 (to-do 108) a run plays in a thread of its own\nand lets go of the lock between days: pages show the last finished day; Stop; changing buttons wait.
+@enduml

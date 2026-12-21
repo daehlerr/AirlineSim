@@ -1,0 +1,43 @@
+@startuml day_sequence
+' AirlineSim build 50: UML sequence diagram of one simulated day, simulation.advance_one_day (to-do 57).
+skinparam monochrome true
+participant "web.py\n(or a test)" as Web
+participant "simulation" as Sim
+participant "ai" as AI
+participant "policy\n(policy, policyrights,\npolicyfleet)" as Pol
+participant "market\n(demand, pricing,\ntickets)" as Mkt
+participant "actions\n(fleet, routes, rights)" as Act
+participant "auctions" as Auc
+participant "util\n(cash, ledger, messages)" as Util
+Web -> Sim : advance_one_day()
+opt first day of the month
+  Sim -> AI : landing_rights_draft()
+  loop each airline, in a random order drawn from the seed
+    AI -> Pol : draft_turn(p): rights orders
+    Pol -> Act : buy_landing_rights (queued)
+  end
+  Sim -> Util : log_message(new types announced)
+end
+loop each aircraft (spaced routes in time order)
+  Sim -> Sim : aircraft_step(): land, end refit, wait, depart
+end
+Sim -> Mkt : settle_departures(departures)
+Mkt -> Mkt : rounds: share travellers by price,\nfrequency and time; board
+Mkt -> Util : adjust_cash(revenue, handling, flying)
+Sim -> Pol : daily_tick(): every airline's orders
+Pol -> Act : queue_action(buy, assign, price, ...)
+Sim -> Pol : turn_tick(): orders with every > 0
+Sim -> Act : process_queue(): the day's actions in order
+Act -> Util : adjust_cash(purchases, sales)
+Sim -> Auc : process_auctions(); check_bankruptcies()
+Sim -> Sim : clock: Day + 1
+opt a new month begins
+  Sim -> Sim : month_start(): history, analysis record,\nbusiness cycle, rights month
+  Sim -> Act : deliver_orders(); charge_fixed_costs()
+  Sim -> Mkt : run_scheduled_optimization()
+end
+opt Debug switch on
+  Sim -> Sim : debugcheck.after_day()
+end
+Sim --> Web : the new date
+@enduml

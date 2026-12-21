@@ -1,0 +1,26 @@
+To-do 442 source data. Downloaded on the AirlineSim EC2 machine on 23 November 2026, about 16:33-16:36 UTC.
+
+1. Maddison Project Database 2023 (Bolt and van Zanden 2024), mpd2023_web.xlsx
+   Page:     https://www.rug.nl/ggdc/historicaldevelopment/maddison/releases/maddison-project-database-2023
+   Download: https://dataverse.nl/api/access/datafile/421302  (Dataverse NL, doi:10.34894/INZBF2)
+   sha256 ecc5916ca12789b983fc4be437f8a354bbf4291323605324ac3e0aea4c57cbb6, 4,903,804 bytes
+   Sheet "Full data" (countrycode, country, region, year, gdppc, pop); gdppc is real GDP per head in 2011 international dollars.
+   -> country_gdppc_maddison2023.csv: one row per Maddison country used, years 1946-2022, rounded to whole dollars.
+      Composite game countries have two rows with a "use to / use from" note: USSR/Russia (SUN to 1990, RUS from 1991),
+      Czechoslovakia/Czech Rep. (CSK to 1992, CZE from 1993), Croatia (YUG to 1990, HRV from 1991).
+      Not in Maddison 2023 (rows left blank): American Samoa, Belize, Bermuda, Fiji, Greenland, Guam, Kiribati,
+      Papua New Guinea, US Minor Outlying Islands.
+
+2. UN World Urbanization Prospects 2018, file F12 "Cities_Over_300K" (WUP2018-F12-Cities_Over_300K.xls)
+   The old direct link (population.un.org/wup/Download/Files/...) now returns 404; the WUP site now serves WUP 2025.
+   The 2018 files are in the site's archive zip:
+   Download: https://population.un.org/wup/assets/Download/Archive/WUP2018-Excel-files.zip  (5,367,110 bytes)
+   F12 inside it: sha256 2c41178220168224d301197dacf58e76fed0b9555c78a72953acd462fc625aac
+   Urban agglomerations of 300,000 or more in 2018; population in thousands, 1 July, every 5 years 1950-2035
+   (2020-2035 are UN projections). The same zip also has F22 (the same cities, every year 1950-2035).
+   -> city_pop_wup2018.csv: one row per game airport (128). Match = exact (same name, same country), alias (UN's
+      local or agglomeration name, chosen by hand), none (no UN city: blank, with a note). No numbers were invented.
+      69 exact, 41 alias, 18 none.
+
+Inputs: airports_build75y.csv (the game's 128 airports, build 75y).
+Raw extracts and script in raw/: wup_f12_raw.csv (all 1,860 UN cities), mpd_1946.csv (Maddison "Full data", all countries, 1946-2022, with population), build.py (makes both CSVs; reads its inputs from /tmp paths, edit D to raw/).

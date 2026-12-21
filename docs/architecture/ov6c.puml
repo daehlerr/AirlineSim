@@ -1,0 +1,31 @@
+@startuml ov6c
+' AirlineSim build 50: DoDAF OV-6c, operational event-trace description of one month (to-do 57).
+skinparam monochrome true
+participant "Game clock" as Clock
+participant "Human airline" as Human
+participant "Computer airline" as Comp
+participant "The bank" as Bank
+participant "Travellers" as Trav
+Clock -> Bank : 1st: draw this month's draft order (seed)
+loop each airline in that order
+  Bank -> Human : your turn: one airport
+  Human -> Bank : buy rights (a list, a policy, or by hand)
+  Bank -> Comp : your turn
+  Comp -> Bank : buy rights (Expand by range)
+end
+Bank -> Human : aircraft due this month delivered at the home base
+Bank -> Human : month's ownership costs charged
+loop every day
+  Human -> Trav : departures: seats and fares
+  Comp -> Trav : departures: seats and fares
+  Trav -> Human : tickets bought (price, frequency, time)
+  Trav -> Comp : tickets bought
+  Human -> Bank : queued actions (end of the day): orders, routes, prices
+  Comp -> Bank : policy orders: aircraft, routes, prices
+end
+Clock -> Human : month ends: statement, scheduled re-pricing
+alt cash below zero for 3 months
+  Bank -> Human : bankrupt: aircraft seized, rights auctioned
+  Bank -> Comp : auction: bid for the slots
+end
+@enduml

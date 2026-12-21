@@ -1,0 +1,40 @@
+@startwbs ov5a
+' AirlineSim build 50: DoDAF OV-5a, operational activity decomposition (to-do 57)
+* A0 Run an airline business game
+** A1 Set up a game
+*** players, home base, years
+*** seed, world (build 48)
+*** save, load, export
+** A2 Acquire airports
+*** buy rights at the monthly draft
+*** bid in auctions
+*** sell a slot by auction
+** A3 Manage the fleet
+*** order, take delivery
+*** refit, sell, cancel
+*** replace with newer types
+** A4 Plan the network
+*** create routes, lines
+*** assign aircraft, space them
+*** reposition aircraft
+** A5 Set prices
+*** set fares per leg
+*** optimize, on a schedule
+*** connecting prices
+** A6 Carry travellers
+*** make demand by city pair
+*** share it by price, frequency
+*** board, refund, settle money
+** A7 Govern by policy
+*** write the policy
+*** run orders daily, propose
+*** ask, log every decision
+** A8 Monitor and analyse
+*** reports, map, tracking
+*** Compare, analysis record
+*** messages, Ask Claude
+** A9 Enforce the rules
+*** costs at month end
+*** cash below zero, bankruptcy
+*** fleet limit, fare caps
+@endwbs

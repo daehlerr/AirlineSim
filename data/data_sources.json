@@ -1,0 +1,21 @@
+{
+ "FuelPrices": {
+  "Note": "Yearly tables of the US Energy Information Administration that build data/fuel_price.json (to-dos 458, 459). The Game Admin changes these on the Settings page; empty there means the original.",
+  "Links": {
+   "jet_wholesale": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=EMA_EPJK_PWG_NUS_DPG&f=A",
+   "crude": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=F000000__3&f=A",
+   "jet_spot": "https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s=EER_EPJK_PF4_RGC_DPG&f=A"
+  },
+  "SpotMargin": 1.03,
+  "Checked": {}
+ },
+ "LaborCost": {
+  "Note": "Yearly FRED series (US Bureau of Economic Analysis) that build data/labor_cost.json (to-do 460).",
+  "Links": {
+   "pay_1948": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=J4443C0A052NBEA",
+   "pay_1987": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=B4443C0A052NBEA",
+   "pay_1998": "https://fred.stlouisfed.org/graph/fredgraph.csv?id=N4444C0A052NBEA"
+  },
+  "Checked": {}
+ }
+}

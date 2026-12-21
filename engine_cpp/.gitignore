@@ -1,0 +1,10 @@
+build/
+play
+*_check
+roundtrip
+batch_games/
+batch_results.txt
+__pycache__/
+build_pic/
+libasim.so
+asim.dll

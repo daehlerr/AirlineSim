@@ -1,0 +1,20 @@
+@startuml ov1
+' AirlineSim build 50: DoDAF OV-1, high-level operational concept (to-do 57). An OV-1 is a free-form picture; this
+' PlantUML text gives its parts and flows, the SVG in docs/images/arch_ov1.svg draws it.
+skinparam monochrome true
+actor "Human players\n(browser, one PC)" as Human
+actor "Game Admin" as Admin
+rectangle "Computer airlines\n(Autopilot, varied)" as Comp
+rectangle "The world, 1946-2010\n~120 airports, 11 regions\nreal or shuffled" as World
+rectangle "The bank\nlanding rights draft, auctions,\naircraft factory queue, sales" as Bank
+actor "Travellers\n(demand by city pair, class)" as Trav
+rectangle "Reports, Map, Compare,\nanalysis record, decision log" as Rep
+rectangle "Future: Airport simulator (76),\nbatch runs (108), learning agents" as Future
+Human --> World : policies and actions
+Comp --> World : policy orders
+Bank <--> World : rights, aircraft, cash
+Trav --> World : buy seats by price,\nfrequency, time
+World --> Rep : results
+Admin --> Rep : sees every airline
+Future ..> World : through interfaces
+@enduml

@@ -1,0 +1,26 @@
+@startuml sv10b
+' AirlineSim build 50: DoDAF SV-10b, state machines of landing rights, an airline's cash and an auction (to-do 57).
+skinparam monochrome true
+state "Landing rights" as LR {
+  [*] --> Queued : buy at the draft turn (or by hand on the 1st)
+  Queued --> [*] : refused at the turn [slot taken, no cash]
+  Queued --> Pending : bought / price paid
+  Pending --> Usable : Effective date reached
+  Usable --> OnAuction : put up for auction by the holder
+  OnAuction --> [*] : sold to the winner or the bank
+  Usable --> [*] : freed at bankruptcy
+}
+state "An airline's cash" as Cash {
+  [*] --> InTheBlack
+  InTheBlack --> InTheRed : cash < 0 / warning to all, deadline in 3 months
+  InTheRed --> InTheBlack : cash >= 0
+  InTheRed --> Bankrupt : deadline reached, cash < 0 / aircraft seized, rights freed
+  Bankrupt --> [*]
+}
+state "Auction" as Auc {
+  [*] --> Open : slot put up (seller or bankruptcy)
+  Open --> Open : bid / pass
+  Open --> Closed : closing day / highest bid wins, else the bank
+  Closed --> [*]
+}
+@enduml

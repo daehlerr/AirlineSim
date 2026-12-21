@@ -1,0 +1,516 @@
+diff -ruN -x __pycache__ -x lib -x '*.pyc' z76/AirlineSimPy/airlinesim/cppengine.py z76s/AirlineSimPy/airlinesim/cppengine.py
+--- z76/AirlineSimPy/airlinesim/cppengine.py	1970-01-01 00:00:00.000000000 +0000
++++ z76s/AirlineSimPy/airlinesim/cppengine.py	2026-11-24 07:56:11.319116573 +0000
+@@ -0,0 +1,247 @@
++"""cppengine.py -- the C++ engine behind the Python game (to-do 452, step 6).
++
++The engine is a library (libasim.so, built from the engine's source by make) loaded with ctypes. While it is on, the
++game lives in the engine: simulation.advance_step asks it to play the next day and to say why the clock should stop.
++Python takes a part of the game back only when something reads it (state.S fetches it at that moment), and hands back,
++before the next day, the parts it took, since a page may have changed them. Pages and rules read the game as before.
++
++On by default; off with the environment variable ASIM_ENGINE=python or cppengine.turn_on(False). The library: ASIM_ENGINE_LIB, or in the lib folder
++beside the game's data folder: libasim.so (Linux, WSL), asim.dll (Windows), libasim.dylib (Mac). A game with a rule the engine does not play goes on in Python, and the reason is kept
++in WHY (in words).
++"""
++import ctypes
++import json
++import os
++import threading
++import time
++
++from .state import S, STATE_PARTS
++
++# the faster engine is the default (Richard, 24 Nov 2026): the C++ engine plays unless ASIM_ENGINE=python or its library is missing
++WANTED = [os.environ.get("ASIM_ENGINE", "cpp").lower() != "python"]
++WHY = [""]                 # why the engine is not playing (words), or ""
++TIMES = {"out": 0.0, "back": 0.0, "play": 0.0, "outs": 0, "backs": 0, "steps": 0}
++_E = {"lib": None, "h": None, "live": False, "tried": False, "over": False, "date": None, "threads": int(os.environ.get("ASIM_THREADS", "1"))}
++
++
++# one call into the engine at a time: the clock plays in a thread of its own while pages are read (web.py holds its own
++# lock over a day and over a page; this one keeps a part from being taken in the middle of a day whatever the caller)
++_LOCK = threading.RLock()
++
++
++class EngineError(Exception):
++    pass
++
++
++class Replay(Exception):
++    """the engine failed inside a day of a run: the game is back in Python as it was when the run started, and the run
++    is to be played again in Python (simulation.advance_with_stops does)"""
++
++
++def lib_file():
++    import sys
++    name = "asim.dll" if sys.platform.startswith("win") else "libasim.dylib" if sys.platform == "darwin" else "libasim.so"
++    return os.environ.get("ASIM_ENGINE_LIB") or os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "lib", name)
++
++
++def turn_on(on=True):
++    """the switch; turning it off brings the whole game back to Python first"""
++    if not on:
++        release()
++    WANTED[0] = bool(on)
++    _E["tried"] = False
++    WHY[0] = ""
++
++
++def on_q():
++    return WANTED[0] and not WHY[0]
++
++
++def live_q():
++    """the engine holds the game now"""
++    return _E["live"]
++
++
++def _load():
++    if _E["lib"] is not None or _E["tried"]:
++        return _E["lib"] is not None
++    _E["tried"] = True
++    fn = lib_file()
++    if not os.path.exists(fn):
++        WHY[0] = "the C++ engine's library is not here (%s), so the game plays in Python" % fn
++        return False
++    try:
++        L = ctypes.CDLL(fn)
++        L.asim_new.restype = ctypes.c_void_p
++        L.asim_new.argtypes = [ctypes.c_char_p]
++        L.asim_error.restype = ctypes.c_char_p
++        L.asim_error.argtypes = [ctypes.c_void_p]
++        L.asim_threads.argtypes = [ctypes.c_void_p, ctypes.c_int]
++        L.asim_adopt.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int, ctypes.c_int]
++        L.asim_put.argtypes = [ctypes.c_void_p, ctypes.c_char_p, ctypes.c_int]
++        L.asim_policy_text.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
++        L.asim_run_start.argtypes = [ctypes.c_void_p]
++        L.asim_step_stops.restype = ctypes.c_char_p
++        L.asim_step_stops.argtypes = [ctypes.c_void_p, ctypes.c_int]
++        L.asim_back_to_start.argtypes = [ctypes.c_void_p]
++        L.asim_fail_after.argtypes = [ctypes.c_void_p, ctypes.c_int]
++        L.asim_part.restype = ctypes.c_char_p
++        L.asim_part.argtypes = [ctypes.c_void_p, ctypes.c_char_p]
++        h = L.asim_new(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "data").encode("utf-8"))
++        e = L.asim_error(h).decode("utf-8")
++        if e:
++            raise EngineError(e)
++        L.asim_threads(h, _E["threads"])
++        if os.environ.get("ASIM_KEPT_ANSWERS"):      # to-do 455: 3 kept answers (the engine's default), 0 the full search, 4 check
++            L.asim_kept_answers.argtypes = [ctypes.c_void_p, ctypes.c_int]
++            L.asim_kept_answers(h, int(os.environ["ASIM_KEPT_ANSWERS"]))
++    except (OSError, AttributeError, EngineError) as e:
++        WHY[0] = "the C++ engine's library could not be used (%s), so the game plays in Python" % e
++        return False
++    _E["lib"], _E["h"] = L, h
++    return True
++
++
++def _err():
++    return _E["lib"].asim_error(_E["h"]).decode("utf-8") or "the engine failed"
++
++
++def _text(v):
++    return json.dumps(v, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
++
++
++def _policy_texts():
++    from . import policy as POL
++    return {p: POL.policy_to_text(POL.policy_base(p)) for p in S.players}
++
++
++def fetch(name):
++    """state.S asks for a part it does not hold: the engine's, taken back now"""
++    with _LOCK:
++        L, h = _E["lib"], _E["h"]
++        t0 = time.time()
++        t = L.asim_part(h, name.encode("utf-8"))
++        if t is None:
++            raise EngineError(_err())
++        v = json.loads(t.decode("utf-8"))
++        TIMES["back"] += time.time() - t0
++        TIMES["backs"] += 1
++        return v
++
++
++def release():
++    """the whole game back in Python; the engine holds nothing (before a new game, a load, or playing on in Python)"""
++    with _LOCK:
++        if not _E["live"]:
++            return
++        for p in STATE_PARTS:
++            S.get_part(p)            # fetches the parts Python does not hold
++        _E["live"] = False
++        _E["date"] = None
++        S.engine_fetch = None
++        _forget_python_memory()
++
++
++def _forget_python_memory():
++    # what a load forgets: Python's own memory of the routes belongs to the game as it was when Python last played it
++    from . import pricing as PR
++    PR.invalidate_route_index()
++    PR._conn_memo["date"] = None
++    PR._conn_memo["rows"] = {}
++    S.market_cache = {}
++
++
++def _hand_over():
++    """before a day: the engine gets the game (the first time) or the parts Python took since the last day"""
++    L, h = _E["lib"], _E["h"]
++    held = [p for p in STATE_PARTS if p in S.__dict__]
++    if "clock" in held:
++        _E["date"], _E["over"] = list(S.__dict__["clock"]["Date"]), bool(S.__dict__["clock"].get("GameOver"))
++    if not _E["live"]:
++        t0 = time.time()
++        if L.asim_adopt(h, _text({p: S.get_part(p) for p in STATE_PARTS}), 1, 0) != 0:
++            raise EngineError(_err())
++        L.asim_policy_text(h, _text(_policy_texts()))
++        _E["live"] = True
++        S.engine_fetch = fetch
++        TIMES["out"] += time.time() - t0
++        TIMES["outs"] += 1
++    elif held:
++        t0 = time.time()
++        if "players" in held:
++            L.asim_policy_text(h, _text(_policy_texts()))
++        if L.asim_put(h, _text({p: S.__dict__[p] for p in held}), 1) != 0:
++            raise EngineError(_err())
++        TIMES["out"] += time.time() - t0
++        TIMES["outs"] += 1
++    for p in held:
++        del S.__dict__[p]
++    if held:
++        _forget_python_memory()
++
++
++def run_start():
++    """a run begins (advance_with_stops): True when the engine plays it"""
++    with _LOCK:
++        if not on_q() or not _load():
++            return False
++        try:
++            _hand_over()
++            if _E["lib"].asim_run_start(_E["h"]) != 0:
++                raise EngineError(_err())
++        except EngineError as e:
++            _give_up(str(e))
++            return False
++        return True
++
++
++def _give_up(reason):
++    WHY[0] = "the C++ engine does not play this game (%s), so it plays in Python" % reason
++    try:
++        release()
++    except EngineError:
++        _E["live"] = False
++        S.engine_fetch = None
++        raise
++
++
++def step(limit):
++    """the next day (Flow mode: the rest of the period) in the engine: {"days", "date", "over", "why"}, or None when
++    the engine does not play this game (it then plays on in Python from the same morning)"""
++    with _LOCK:
++        if not on_q() or not _load():
++            return None
++        try:
++            _hand_over()
++        except EngineError as e:
++            _give_up(str(e))
++            return None
++        t0 = time.time()
++        t = _E["lib"].asim_step_stops(_E["h"], int(limit))
++        if t is None:
++            # stopped inside a day: the engine goes back to the game as it was when the run started, Python takes it and
++            # plays the run itself
++            e = _err()
++            ok = _E["lib"].asim_back_to_start(_E["h"]) == 0
++            for p in STATE_PARTS:
++                S.__dict__.pop(p, None)
++            if not ok:
++                _E["live"] = False
++                S.engine_fetch = None
++                raise EngineError("the C++ engine stopped inside a day (%s) and could not go back. Load the last save; it will play in Python." % e)
++            WHY[0] = "the C++ engine does not play this game (%s), so it plays in Python" % e
++            release()
++            raise Replay(e)
++        r = json.loads(t.decode("utf-8"))
++        TIMES["play"] += time.time() - t0
++        TIMES["steps"] += 1
++        _E["over"], _E["date"] = r["over"], r["date"]
++        return r
++
++
++def over_q():
++    return _E["over"]
++
++
++def date():
++    return _E["date"]
+diff -ruN -x __pycache__ -x lib -x '*.pyc' z76/AirlineSimPy/airlinesim/fleetcheck.py z76s/AirlineSimPy/airlinesim/fleetcheck.py
+--- z76/AirlineSimPy/airlinesim/fleetcheck.py	2026-11-23 19:19:02.000000000 +0000
++++ z76s/AirlineSimPy/airlinesim/fleetcheck.py	2026-11-24 04:17:57.392875592 +0000
+@@ -138,11 +138,12 @@
+     return SL.saves_directory(None)
+ 
+ 
+-def diagnose(p, n, lim):
+-    """writes the diagnosis zip; gives its file name, or None when it could not be written (logged)"""
++def diagnose(p, n, lim, base=None):
++    """writes the diagnosis zip; gives its file name, or None when it could not be written (logged). base: the name the
++    C++ engine noted (to-do 452, step 6), when it played the day and Python writes the zip at the day's end"""
+     from . import saveload as SL
+     from .util import log_line
+-    base = "FleetCheck_%s_%s" % (_date_tag(), p)
++    base = base or "FleetCheck_%s_%s" % (_date_tag(), p)
+     folder = zip_dir()
+     tmp = tempfile.mkdtemp(prefix="fleetcheck_")
+     try:
+diff -ruN -x __pycache__ -x lib -x '*.pyc' z76/AirlineSimPy/airlinesim/flow/mode.py z76s/AirlineSimPy/airlinesim/flow/mode.py
+--- z76/AirlineSimPy/airlinesim/flow/mode.py	2026-11-23 20:18:34.927926457 +0000
++++ z76s/AirlineSimPy/airlinesim/flow/mode.py	2026-11-24 04:17:57.393931843 +0000
+@@ -32,6 +32,7 @@
+ PERIODS = ("week", "month")
+ POLICY_EVERY = ("daily", "weekly", "monthly")
+ LAST = {}           # the last period settled: {"nw", "nets", "sols", "Seconds", "Days", "From", ...} (tracing reads it)
++ENGINE_SETTLED = [False]     # to-do 452, step 6: the C++ engine settled the last period, so LAST holds nothing
+ LAST_FULL = {}      # to-do 425 (Richard 19 Nov 2026): the last period of a week or more, for traces when the last one was short
+ # build 75: the travellers of a period are settled to 0.03% of the largest itinerary's (with second choices within the round
+ # a few weeks of a big network keep a small swing below 1e-4; the totals then differ by under 0.2% from 5,000 sweeps)
+@@ -358,6 +359,7 @@
+         ym = tuple(self.start[:2])
+         mi = U.month_index(self.start)
+         LAST.clear()
++        ENGINE_SETTLED[0] = False
+         if not rec["Schedule"]:
+             LAST.update({"From": self.start, "Days": self.ndays, "Seconds": 0.0, "Departures": len(self.deps)})
+             self.take_back()
+diff -ruN -x __pycache__ -x lib -x '*.pyc' z76/AirlineSimPy/airlinesim/pages/map.py z76s/AirlineSimPy/airlinesim/pages/map.py
+--- z76/AirlineSimPy/airlinesim/pages/map.py	2026-11-20 09:55:12.000000000 +0000
++++ z76s/AirlineSimPy/airlinesim/pages/map.py	2026-11-24 04:17:57.394149919 +0000
+@@ -185,7 +185,9 @@
+     if source == "off":
+         return out
+     if not ready[source]:
+-        out["note"] = ("Flow mode has not settled a period yet: play a few days in Flow mode first." if source == "settled" and FM.on_q() else
++        out["note"] = ("The C++ engine settled the last period, and it does not keep the travellers' paths for the Map yet. The "
++                       "coming month as the flow model solves it now can be shown." if source == "settled" and FM.on_q() and FM.ENGINE_SETTLED[0] else
++                       "Flow mode has not settled a period yet: play a few days in Flow mode first." if source == "settled" and FM.on_q() else
+                        "only Flow mode settles periods with the flow model (Game page, How passengers are settled); the coming "
+                        "month as the flow model solves it now works in every game." if source == "settled" else
+                        "no month has been flown yet.")
+diff -ruN -x __pycache__ -x lib -x '*.pyc' z76/AirlineSimPy/airlinesim/saveload.py z76s/AirlineSimPy/airlinesim/saveload.py
+--- z76/AirlineSimPy/airlinesim/saveload.py	2026-11-22 18:45:59.000000000 +0000
++++ z76s/AirlineSimPy/airlinesim/saveload.py	2026-11-24 04:17:57.393703361 +0000
+@@ -179,6 +179,10 @@
+                 vals[p] = {}
+     except (OSError, ValueError):
+         return "Rejected: a save file could not be read"
++    from . import cppengine as ENG
++    ENG.release()            # to-do 452, step 6: a loaded game starts in Python
++    from . import simulation as SIM0
++    SIM0.engine_forget()
+     D.load_static_data()
+     for p, v in vals.items():
+         S.set_part(p, v)
+diff -ruN -x __pycache__ -x lib -x '*.pyc' z76/AirlineSimPy/airlinesim/simulation.py z76s/AirlineSimPy/airlinesim/simulation.py
+--- z76/AirlineSimPy/airlinesim/simulation.py	2026-11-23 20:11:04.052498283 +0000
++++ z76s/AirlineSimPy/airlinesim/simulation.py	2026-11-24 04:17:57.393424145 +0000
+@@ -54,6 +54,9 @@
+     order; world ("off", "region" or "world") and world_seed shuffle the airports' numbers (to-do 115).
+     Build 57 (to-do 162): position, a starting position as positions.plan gives it (checked), sets the start date, the
+     era's aircraft and cash, and each airline's cash, home base, landing rights and fleet."""
++    from . import cppengine as ENG
++    ENG.release()            # to-do 452, step 6: a new game starts in Python
++    engine_forget()
+     D.load_static_data()
+     PR.invalidate_route_index()
+     c = copy.deepcopy(config) if isinstance(config, dict) else D.default_config()
+@@ -252,6 +255,9 @@
+ 
+ 
+ def game_over_q():
++    from . import cppengine as ENG
++    if ENG.live_q() and "clock" not in S.__dict__ and ENG.date() is not None:
++        return ENG.over_q()          # the engine holds the clock: no need to take it back for this
+     return bool(S.clock.get("GameOver"))
+ 
+ 
+@@ -296,11 +302,68 @@
+     return name
+ 
+ 
++ENGINE_WHY = [None]      # the engine's reasons to stop after the step just played (None: Python played it)
++_ENGINE = {"started": False, "opened": None, "whole": False}
++
++
++def engine_forget():
++    """a new game or a load: nothing known about the game the engine played before"""
++    _ENGINE.update(started=False, opened=None, whole=False)
++
++
++def _engine_step(limit):
++    """the next day (Flow mode: the rest of the period) played by the C++ engine, with what Python does around a day:
++    the save at the start of the game, the month's wall-clock time, the fleet check's diagnosis zip, an open selection
++    closed by the draft. Gives the days played, or None when the engine does not play this game"""
++    from . import cppengine as ENG
++    from .flow import mode as FM
++    if not _ENGINE["started"]:
++        if not S.clock.get("Started"):
++            mark_started()
++        _ENGINE["started"] = True
++    d0 = ENG.date() if (ENG.live_q() and ENG.date() is not None and "clock" not in S.__dict__) else list(S.clock["Date"])
++    if _ENGINE["opened"] is None:
++        _ENGINE["opened"], _ENGINE["whole"] = time.time(), d0[2] == 1
++    r = ENG.step(limit)
++    if r is None:
++        return None
++    ENGINE_WHY[0] = r["why"]
++    d1 = r["date"]
++    # Flow mode's last period (the Map's Flows, traces): the engine does not keep the travellers' paths yet
++    FM.LAST.clear()
++    FM.LAST_FULL.clear()
++    FM.ENGINE_SETTLED[0] = True
++    if S.locks["Selection"] is not None:
++        # the draft on the 1st closes a selection left open; so does the bankruptcy of the airline choosing
++        if d0[2] == 1 or d0[:2] != d1[:2] or S.players.get(S.locks["Selection"], {}).get("Bankrupt"):
++            S.locks["Selection"] = None
++    for p, name, n, lim in r.get("zips", []):
++        from . import fleetcheck as FC
++        FC.diagnose(p, n, lim, base=name[:-4])
++    if d1[2] == 1 and r["days"] > 0:
++        secs = time.time() - _ENGINE["opened"]
++        month = date_string([d1[0] - 1, 12] if d1[1] == 1 else [d1[0], d1[1] - 1])
++        LAST_MONTH.clear()
++        LAST_MONTH.update({"Month": month, "Seconds": secs, "Whole": _ENGINE["whole"]})
++        log_line("CLOCK", "month %s took %.1f s of wall-clock time to play%s" % (
++            month, secs, "" if _ENGINE["whole"] else " (from when the game was loaded)"))
++        log_line("CLOCK", "month %s factors: not worked out while the C++ engine plays" % month)
++        _ENGINE["opened"], _ENGINE["whole"] = time.time(), True
++    return r["days"]
++
++
+ def advance_step(limit):
+     """plays the next day; with the weekly split on (build 50, weekly.py) the rest of the week instead, at most limit
+     days. Gives the number of days played."""
+     from . import weekly as WK
+     from .flow import mode as FM
++    from . import cppengine as ENG
++    ENGINE_WHY[0] = None
++    if ENG.on_q():
++        # to-do 452, step 6 (trial): the C++ engine plays the day and says why the clock should stop
++        k = _engine_step(limit)
++        if k is not None:
++            return k
+     if not S.clock.get("Started"):
+         mark_started()
+     if FM.on_q():
+@@ -399,9 +462,9 @@
+             pl.pop("StrandedWhy", None)
+ 
+ 
+-def days_to(target):
++def days_to(target, date=None):
+     """days from today to the next 1st ("month") or the next 1st or 15th ("half")"""
+-    date = S.clock["Date"]
++    date = date or S.clock["Date"]
+     dim = days_in_month(date[0], date[1])
+     if target == "half" and date[2] < 15:
+         return 15 - date[2]
+@@ -672,29 +735,45 @@
+ 
+ 
+ def advance_with_stops(days):
++    from . import cppengine as ENG
++    try:
++        return _advance_with_stops(days)
++    except ENG.Replay as e:
++        # to-do 452, step 6 (trial): the C++ engine failed inside a day; the game is as it was when the run started
++        log_line("PROBLEM", "the C++ engine stopped inside a day (%s); the run is played again in Python" % e)
++        return _advance_with_stops(days)
++
++
++def _advance_with_stops(days):
+     """Next week / Next month / n days, one day at a time (with the weekly split, build 50: a week at a time), stopping at
+     the end of a day (week) on which something a human airline asked to be told about happened. days: a number of days, "month" (to the next 1st) or "half" (build 36: to
+     the next 1st or 15th). Returns the status text."""
++    from . import cppengine as ENG
+     t0 = time.time()
+     m = S.clock["Date"][1]
+     k, why = 0, []
+     # build 43 (to-do 81): a question the policy asked is answered by moving on: its banner goes
+     for pl in S.players.values():
+         pl.pop("PolicyAskOpen", None)
++    # to-do 452, step 6 (trial): with the C++ engine on, the game is handed over here and stays there for the run
++    eng = ENG.run_start()
++
++    def today():
++        return ENG.date() if (eng and ENG.live_q() and ENG.date() is not None and "clock" not in S.__dict__) else S.clock["Date"]
+     while not game_over_q():
+         if days == "month":
+-            if S.clock["Date"][1] != m or k >= 40:
++            if today()[1] != m or k >= 40:
+                 break
+         elif days == "half":
+-            if (k > 0 and S.clock["Date"][2] in (1, 15)) or k >= 40:
++            if (k > 0 and today()[2] in (1, 15)) or k >= 40:
+                 break
+         elif k >= days:
+             break
+-        before = _watch()
+-        d0 = list(game_date())
+-        step = advance_step(days_to(days) if days in ("month", "half") else days - k)
++        before = None if (eng and ENG.on_q()) else _watch()
++        d0 = list(today())
++        step = advance_step(days_to(days, d0) if days in ("month", "half") else days - k)
+         k += step
+-        if AUTOSAVE and S.clock["Date"][2] == 1 and _AUTOSAVED[0] != tuple(S.clock["Date"]):
++        if AUTOSAVE and today()[2] == 1 and _AUTOSAVED[0] != tuple(today()):
+             _AUTOSAVED[0] = tuple(S.clock["Date"])
+             from . import saveload as SL
+             try:
+@@ -703,7 +782,10 @@
+                     log_line("SAVE", "automatic save %s" % name)
+             except OSError as e:
+                 log_line("PROBLEM", "automatic save failed: %s" % e)
+-        why = stop_reasons(before)
++        if ENGINE_WHY[0] is not None:
++            why = list(ENGINE_WHY[0])
++        else:
++            why = stop_reasons(before if before is not None else _watch())
+         bad = DBG.take_pending()
+         if bad:
+             why.append(bad)
+@@ -1587,6 +1669,7 @@
+     if current_date()[2] == 1:
+         S.clock["MonthOpenedAt"] = time.time()
+         _OPENED[0] = S.clock["MonthOpenedAt"]
++        _ENGINE["opened"], _ENGINE["whole"] = time.time(), True
+ 
+ 
+ def _note_month_time(first):
+diff -ruN -x __pycache__ -x lib -x '*.pyc' z76/AirlineSimPy/airlinesim/state.py z76s/AirlineSimPy/airlinesim/state.py
+--- z76/AirlineSimPy/airlinesim/state.py	2026-11-23 16:44:43.000000000 +0000
++++ z76s/AirlineSimPy/airlinesim/state.py	2026-11-24 03:56:07.797778268 +0000
+@@ -128,6 +128,19 @@
+         self.distance_cache = {}
+         self.market_cache = {}
+ 
++    # to-do 452, step 6 (trial): while the C++ engine holds the game (cppengine.py), a part Python does not hold is
++    # taken back from the engine the moment something reads it. Python only comes here for a name it does not hold.
++    engine_fetch = None
++
++    def __getattr__(self, name):
++        if name in STATE_PARTS:
++            f = self.engine_fetch
++            if f is not None:
++                v = f(name)
++                self.__dict__[name] = v
++                return v
++        raise AttributeError(name)
++
+     def get_part(self, name):
+         return getattr(self, name)
+ 

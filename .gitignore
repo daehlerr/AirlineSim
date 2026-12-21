@@ -1,0 +1,26 @@
+__pycache__/
+*.pyc
+saves/*
+!saves/.gitkeep
+exports/
+policies/
+airlinesim/native/*.so
+airlinesim/native/*.dll
+airlinesim/native/*.dylib
+airlinesim/native/*.new
+
+# added for GitHub: things each player makes locally
+*.log
+AirlineSim_log.txt
+test_output/
+tests/output/
+.pytest_cache/
+.cache/
+*.tmp
+.DS_Store
+Thumbs.db
+*:Zone.Identifier
+engine_cpp/build/
+engine_cpp/build_pic/
+engine_cpp/batch_games/
+engine_cpp/batch_results.txt

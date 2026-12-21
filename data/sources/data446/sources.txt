@@ -1,0 +1,40 @@
+To-do 446 source data. Downloaded on the AirlineSim EC2 machine on 23 November 2026, 18:48 UTC.
+Files are in raw/, byte for byte as downloaded (checked by sha256 after the transfer).
+
+1. ICAO Long-Term Traffic Forecasts, "Tables of the Traffic Forecasts" (base year 2018)
+   URL:  https://www.icao.int/sites/default/files/sp-files/sustainability/Documents/Tables%20of%20the%20Traffic%20Forecasts.pdf
+   Time: 2026-11-23T18:48:32Z   File: raw/icao_ltf_tables.pdf   45,327 bytes, PDF 1.4, 2 pages
+   sha256 7f89226df15e8b9c2422cc039bc892164b7537535380320583bf8ec7a7838ee8
+   Content: Table 1 = RPK growth rates (CAGR 2018-2028, 2018-2038, 2018-2048) for 50 route groups plus World (4.2%);
+   Tables 2 and 3 = international and domestic FTK growth rates by region.
+   NOTE: this PDF gives growth rates only. It does NOT give base-year (2018) RPK levels by route group.
+
+2. World Bank, indicator IS.AIR.PSGR (Air transport, passengers carried), all countries and aggregates, 1970-2019, JSON
+   URL:  https://api.worldbank.org/v2/country/all/indicator/IS.AIR.PSGR?format=json&per_page=20000&date=1970:2019
+   Time: 2026-11-23T18:48:32Z   File: raw/wb_IS.AIR.PSGR_1970-2019.json   2,874,326 bytes
+   sha256 de95108408f41ab76d6daa4e50e16707dfdd108cb41eeffffbc7a15be2ca9ccc
+   One page holds everything: total 13,300 records (266 countries and aggregates x 50 years). Source last updated 2026-11-11.
+
+3. World Bank, indicator IS.AIR.PSGR, bulk CSV download (all years)
+   URL:  https://api.worldbank.org/v2/en/indicator/IS.AIR.PSGR?downloadformat=csv
+   Time: 2026-11-23T18:48:50Z   File: raw/wb_IS.AIR.PSGR_csv.zip   58,878 bytes
+   sha256 304a5c9aef3eb2733d559b76ab8a4187e43f27895d0249d758b27c5181633d0f
+   Contains: API_IS.AIR.PSGR_DS2_en_csv_v2_73184.csv (data), Metadata_Country_... (region and income group per country),
+   Metadata_Indicator_... (definition).
+
+Second batch, downloaded on the same machine on 23 November 2026, 18:51 UTC.
+
+4. ICAO Long-Term Traffic Forecasts report (copy in the US EPA docket EPA-HQ-OAR-2018-0276-0054)
+   URL:  https://downloads.regulations.gov/EPA-HQ-OAR-2018-0276-0054/content.pdf
+   Time: 2026-11-23T18:51:11Z   NOT DOWNLOADED: HTTP 403 "The request could not be satisfied" (a CloudFront error page,
+   919 bytes). regulations.gov refuses this plain download from the machine. Nothing was saved in raw/.
+
+5. Airbus Global Market Forecast 2019-2038 ("Cities, Airports & Aircraft" book)
+   URL:  https://www.airbus.com/sites/g/files/jlcbta136/files/2021-07/GMF-2019-2038-Airbus-Commercial-Aircraft-book.pdf
+   Time: 2026-11-23T18:51:11Z   File: raw/airbus_gmf_2019.pdf   5,135,460 bytes, PDF 1.6
+   sha256 ac0d449af9a7990bd2c4c44d9cb24daf7c99d18eb67ec7320ddb9a17bceb7b06
+
+6. ICAO Long-Term Traffic Forecasts, model documentation
+   URL:  https://www.icao.int/sites/default/files/sp-files/sustainability/Documents/ICAO_LTF_MODEL_DOC.pdf
+   Time: 2026-11-23T18:51:12Z   File: raw/icao_ltf_model_doc.pdf   723,825 bytes, PDF 1.4, 47 pages
+   sha256 bcba16db48b3e2e0b0a3c6fbea5a5fa720697abc1a999ffe81dd4b9e9ab06840

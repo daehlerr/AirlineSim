@@ -1,0 +1,91 @@
+@startuml data_model
+' AirlineSim build 50: UML class diagram of the game state S (state.py) and the static data (data.py), to-do 57.
+' One class per kind of record; attributes are the record's main keys (all values are JSON types).
+skinparam monochrome true
+hide methods
+class "GameState S" as S <<singleton>> {
+  config, clock, economy, counters, locks
+  players, rights, aircraft, routes, orders
+  queue, auctions, messages, ledger
+  stats, history, analysis
+}
+class Player {
+  Id : P1..P4
+  Name, Type : Human | Computer | Inactive
+  Cash : float
+  Bankrupt, RedSince, RedDeadline
+  DefaultSplit, OptimizeEvery
+}
+class Policy {
+  Name
+  Orders : {key: Mode, Settings}
+  Branch (if blocks)
+}
+class DecisionLogEntry {
+  Id, Day, Order, Mode
+  Subject, Action, Result, Reason
+}
+class QueuedAction {
+  Id, Action, Args, Day, Seq
+}
+class LedgerEntry {
+  Day, Category, Amount, Detail
+}
+class Message {
+  Date, Text, Why
+}
+class Aircraft {
+  Id : AC..
+  Type, Split, Seats
+  Location : airport code
+  Status, Route, Pos
+  ReadyTime, ArriveTime
+}
+class Order {
+  Id, Type, Split, Price
+  Ordered, Delivery (month)
+}
+class AircraftType <<static>> {
+  Type, Role : short | long
+  Range, Speed, Units
+  Price, Available
+}
+class Route {
+  Id : R..
+  Name, Type : Periodic | Finite
+  Airports (2 to 8), Prices
+  Spacing, Express
+}
+class Airport <<static>> {
+  Code, Name, Region
+  Lat, Lon, Opens
+  Pop, Income (series)
+  DemandOf (shuffled world)
+}
+class LandingRights {
+  Id, Price
+  Purchased, Effective
+}
+class Auction {
+  Id, Seller : player Id
+  OriginalPrice, BankBid
+  Opened, Closes, Bids, Status
+}
+S *-- "0..4" Player
+Player *-- "1" Policy
+Policy *-- "0..*" DecisionLogEntry : decision log
+Player "1" -- "0..*" QueuedAction : queues >
+Player "1" -- "0..*" LedgerEntry : cash moves >
+Player "0..1" -- "0..*" Message : told >
+Player "1" -- "0..*" Aircraft : owns >
+Player "1" -- "0..*" Order : on order >
+Player "1" -- "0..*" Route : flies >
+Player "1" -- "0..*" LandingRights : holds >
+LandingRights "0..2 usable" -- "1" Airport : slot at >
+Aircraft "0..*" -- "0..1" Route : assigned to >
+Aircraft "0..*" -- "1" AircraftType
+Order "0..*" -- "1" AircraftType
+Route "0..*" -- "2..8 {ordered}" Airport : stops >
+Auction "0..*" -- "1" Airport : slot at >
+Order ..> Aircraft : becomes at delivery
+@enduml

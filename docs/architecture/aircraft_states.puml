@@ -1,0 +1,26 @@
+@startuml aircraft_states
+' AirlineSim build 50: UML state machine of an aircraft (to-do 57). Status is the aircraft record's Status field;
+' OnOrder is a record in S.orders, not yet in S.aircraft.
+skinparam monochrome true
+[*] --> OnOrder : order (Fleet page, Spend)
+OnOrder --> [*] : cancel / refund
+OnOrder --> Owned : delivery month / at the home base
+state Owned {
+  state "In service" as InService {
+    [*] --> Idle
+    Idle --> Ground : assign route [at one of its airports]
+    Idle --> Blocked : assign route [elsewhere, nothing to fly there on]
+    Blocked --> Ground : assign route [at one of its airports]
+    Ground --> Flying : depart [ready, outside curfew,\nblock hours left, spacing turn]
+    Flying --> Ground : land [arrival time]
+    Ground --> Idle : taken off route, route deleted,\nfinite route ended, stop reached
+  }
+  state Refit
+  state c <<choice>>
+  InService --> Refit : refit / pay, 1 month
+  Refit --> c : refit ends
+  c --> Ground : [has a route]
+  c --> Idle : [no route]
+}
+Owned --> [*] : sold / sale value,\nor seized at bankruptcy
+@enduml

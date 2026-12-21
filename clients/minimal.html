@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AirlineSim: a minimal screen</title>
+<!-- to-do 239: a starting point for new screens. Everything on this page comes from the game's interface:
+     GET /api/page/fleet for the facts, POST /api/action for the buttons, GET /api/state while the clock runs.
+     Copy this file inside the clients folder, change it, and open http://127.0.0.1:8000/clients/<your file>.html -->
+<style>
+  body { font: 15px/1.4 system-ui, sans-serif; margin: 1em; max-width: 60em; }
+  header { display: flex; flex-wrap: wrap; gap: .5em 1.2em; align-items: center; padding-bottom: .5em; border-bottom: 1px solid #888; }
+  table { border-collapse: collapse; margin: .5em 0; }
+  th, td { border-bottom: 1px solid #ccc; padding: .2em .6em; text-align: left; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #status { padding: .3em .6em; border: 1px solid #888; border-radius: 4px; }
+  #status.err { border: 2px solid #b00; }
+  #status.err::before { content: "\2716  "; }        /* never colour alone: a mark too */
+  .muted { color: #666; }
+</style>
+</head>
+<body>
+<header>
+  <b id="date">...</b>
+  <span>Cash available <b id="cash">...</b></span>
+  <button data-days="1">Next day</button> <button data-days="7">Next week</button> <button data-days="month">Next month</button>
+  <span id="clock" class="muted"></span>
+</header>
+<p id="status" role="status" aria-live="polite"></p>
+<div id="alerts"></div>
+
+<h2>Order an aircraft</h2>
+<p><select id="type"></select> <button id="order">Order</button> <span id="warn" class="muted"></span></p>
+
+<h2>Your aircraft</h2>
+<table id="fleet"><thead><tr><th>Aircraft</th><th>Type</th><th>Status</th><th>Route</th><th>Age</th><th>Sale value</th></tr></thead><tbody></tbody></table>
+
+<h2>On order</h2>
+<table id="orders"><thead><tr><th>Order</th><th>Type</th><th>Delivery</th><th>Refund if cancelled</th><th></th></tr></thead><tbody></tbody></table>
+
+<script>
+const money = x => x == null ? "" : x.toLocaleString("en-US", {style: "currency", currency: "USD", maximumFractionDigits: 0});
+const el = (tag, text) => { const e = document.createElement(tag); if (text != null) e.textContent = text; return e; };
+
+async function api(path) { return (await fetch(path, {cache: "no-store"})).json(); }
+
+async function press(fields) {
+  const r = await fetch("/api/action", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(fields)});
+  const a = await r.json();
+  showStatus(a.status || a.error, !a.ok);
+  if (a.running) await waitForClock();
+  await draw();
+}
+
+function showStatus(text, bad) {
+  const s = document.getElementById("status");
+  s.textContent = text || "";
+  s.className = bad ? "err" : "";
+}
+
+async function waitForClock() {
+  for (;;) {
+    const s = await api("/api/state");
+    const c = s.header.clock;
+    document.getElementById("clock").textContent = c.running ? `${c.label}: playing ${c.playing || ""} (day ${c.days_done})` : "";
+    document.getElementById("date").textContent = s.header.date;
+    if (!c.running) { showStatus(s.header.status, s.header.status_is_error); return; }
+    await new Promise(r => setTimeout(r, 700));
+  }
+}
+
+async function draw() {
+  const a = await api("/api/page/fleet");
+  const h = a.header, d = a.data;
+  window.defaultSplit = d.default_split;
+  document.getElementById("date").textContent = h.date + (h.game_over ? "  GAME OVER" : "");
+  document.getElementById("cash").textContent = money(h.cash_available);
+  const al = document.getElementById("alerts"); al.textContent = "";
+  for (const x of h.alerts) al.append(el("p", "⚠ " + (x.text || x.kind)));
+  if (h.asks_before_start) {      // a human airline with no policy: the game asks before it starts
+    const b = el("button", "Play it by hand"); b.onclick = () => press({do: "start_by_hand"}); al.append(b);
+  }
+
+  const sel = document.getElementById("type"); const was = sel.value; sel.textContent = "";
+  for (const t of d.types_on_sale) {
+    const o = el("option", `${t.type.id}  ${money(t.price)}  range ${t.range} mi, delivery ${t.delivery}`);
+    o.value = t.type.id; o.dataset.warn = t.short || t.warn || "";
+    sel.append(o);
+  }
+  sel.value = was || d.last_type || (d.types_on_sale[0] || {type: {}}).type.id;
+  const showWarn = () => document.getElementById("warn").textContent = (sel.selectedOptions[0] || {dataset: {}}).dataset.warn || "";
+  sel.onchange = showWarn; showWarn();
+
+  const fb = document.querySelector("#fleet tbody"); fb.textContent = "";
+  for (const x of d.fleet) {
+    const tr = el("tr");
+    tr.append(el("td", x.aircraft.id), el("td", x.type.id), el("td", x.status),
+              el("td", x.route ? `${x.route.id} ${x.route.name}` : "no route"), el("td", x.age_years));
+    const v = el("td", money(x.sale_value)); v.className = "n"; tr.append(v);
+    fb.append(tr);
+  }
+  const ob = document.querySelector("#orders tbody"); ob.textContent = "";
+  for (const o of d.orders) {
+    const tr = el("tr"), b = el("button", "Cancel");
+    b.onclick = () => confirm(`Cancel order ${o.order.id}?`) && press({do: "cancel_order", order: o.order.id});
+    const td = el("td"); td.append(b);
+    tr.append(el("td", o.order.id), el("td", o.type.id), el("td", o.delivery), el("td", money(o.refund_if_cancelled)), td);
+    ob.append(tr);
+  }
+  const orderBtn = document.getElementById("order");
+  orderBtn.disabled = !a.actions.includes("buy_aircraft");      // the Game Admin only looks
+}
+
+document.querySelectorAll("button[data-days]").forEach(b => b.onclick = () => press({do: "advance", days: b.dataset.days}));
+document.getElementById("order").onclick = () => {
+  const w = document.getElementById("type").selectedOptions[0].dataset.warn;
+  if (w && !confirm(w + " Order anyway?")) return;
+  const [f, e, c] = window.defaultSplit;          // the cabin split the order gets, as the Fleet page sends it
+  press({do: "buy_aircraft", type: document.getElementById("type").value, f, e, c});
+};
+draw();
+</script>
+</body>
+</html>

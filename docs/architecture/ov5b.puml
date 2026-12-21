@@ -1,0 +1,29 @@
+@startuml ov5b
+' AirlineSim build 50: DoDAF OV-5b, operational activities and the resources that flow between them (to-do 57).
+skinparam monochrome true
+rectangle "The bank\n(external)" as Bank
+rectangle "Travellers\n(external)" as Trav
+rectangle "A2 Acquire airports" as A2
+rectangle "A3 Manage the fleet" as A3
+rectangle "A4 Plan the network" as A4
+rectangle "A5 Set prices" as A5
+rectangle "A6 Carry travellers" as A6
+rectangle "A7 Govern by policy" as A7
+rectangle "A8 Monitor and analyse" as A8
+rectangle "A9 Enforce the rules" as A9
+rectangle "A1 Set up a game\n(starts all the others)" as A1
+A2 -[hidden]right- A7
+Bank --> A2 : landing rights at the draft price
+Bank --> A3 : aircraft, delivery month
+A7 --> A2 : rights orders
+A7 --> A3 : fleet orders
+A7 --> A5 : re-price
+A8 --> A7 : outlook, reports, log
+A2 --> A4 : usable airports
+A3 --> A4 : aircraft
+A4 --> A6 : departures with seats
+A5 --> A6 : fares
+Trav --> A6 : demand
+A6 --> A9 : cash (revenue, costs)
+A6 --> A8 : loads, revenue, turned away
+@enduml

@@ -1,0 +1,28 @@
+@startuml sv1
+' AirlineSim build 50: DoDAF SV-1, systems and their interfaces (to-do 57). Dashed: planned.
+skinparam monochrome true
+node "Player's PC (Windows with WSL, or Ubuntu)" {
+  component "Web browser" as Browser
+  node "python3 run.py (main process, one per airline a week)" {
+    component "Web server\nweb.py, threads + one lock" as Web
+    component "Reports and analysis" as Rep
+    component "Game engine\nsimulation, operations, market" as Eng
+    component "Policy engine" as Pol
+    component "Persistence\nsaveload, data, util" as Per
+    component "Airline processes\n(weekly split, build 50)" as Workers
+  }
+  database "File system\ndata/, saves/, policies/,\nexports/, AirlineSim_log.txt" as Files
+}
+component "Claude app or claude.ai" as Claude
+component "Airport simulator\n(planned, to-do 76)" as Airport #line.dashed
+component "Batch runner\n(planned, HPC)" as Batch #line.dashed
+Browser <--> Web : I1 HTTP on localhost:8000
+Web --> Eng : I2 Python calls (public API, clock)
+Web --> Rep : I3 Python calls (reports)
+Eng <--> Pol : I4 daily orders / queued actions
+Per <--> Files : I5 JSON and text files
+Files --> Claude : I6 game summary file, dragged in by the player
+Eng --> Workers : I7 shares of travellers out / each airline's records back
+Eng ..> Airport : I8 airport interface (to-do 58)
+Batch ..> Eng : I9 headless games
+@enduml

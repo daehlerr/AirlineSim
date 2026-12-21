@@ -1,0 +1,80 @@
+@startuml component
+' AirlineSim build 50: UML component diagram (to-do 57). Packages are the code's layers; arrows are dependencies.
+skinparam monochrome true
+skinparam componentStyle uml2
+actor Player
+component "Web browser" as Browser
+component "run.py\nstarts the server" as Run
+package "airlinesim (Python 3, standard library only)" {
+  package "Front end" {
+    component "web.py\nHTTP server, pages, forms" as Web
+    component "claude_export.py\ntext for Ask Claude" as CX
+  }
+  package "Game API" {
+    component "__init__.py\npublic functions" as API
+    component "actions.py\naction queue, facade" as Actions
+  }
+  package "Simulation engine" {
+    component "simulation.py\nclock, flights, settling" as Sim
+    component "demand.py\ndemand curves" as Demand
+    component "pricing.py\nfare optimizer" as Pricing
+    component "tickets.py\nthrough, connecting" as Tickets
+    component "tracking.py\ntraced flights" as Tracking
+    component "weekly.py\nweekly split by airline" as Weekly
+  }
+  package "Policy engine" {
+    component "policy.py\norders, presets, log" as Policy
+    component "policytext.py\npolicy as text" as PolicyText
+    component "policyrights.py\nrights orders" as PolicyRights
+    component "policyfleet.py\nfleet orders" as PolicyFleet
+    component "routeplan.py\nlines, repositioning" as RoutePlan
+  }
+  package "Airline operations" {
+    component "fleet.py\norders, delivery, routes" as Fleet
+    component "routes.py\nroutes, prices" as Routes
+    component "rights.py\nlanding rights, draft" as Rights
+    component "auctions.py\nauctions, bankruptcy" as Auctions
+    component "airlines.py\nnames, types" as Airlines
+    component "ai.py\ndraft, quick estimate" as AI
+  }
+  package "Reports and analysis" {
+    component "reports.py\nstatements, outlook" as Reports
+    component "analysis.py\nanalysis record" as Analysis
+    component "debugcheck.py\nDebug checks" as Debug
+  }
+  package "State and data" {
+    component "state.py\nS, WRITERS" as State
+    component "util.py\ncash, ledger, messages" as Util
+    component "data.py\nstatic data, world" as Data
+    component "saveload.py\nsave and load" as SaveLoad
+  }
+}
+database "data/*.json\nairports, aircraft,\nconfig, CPI" as DataFiles
+database "saves/*.json\ngames, ui settings" as Saves
+database "policies/*.txt\npresets" as Policies
+database "AirlineSim_log.txt" as Log
+Player --> Browser
+Browser --> Web : HTTP (GET pages,\nPOST /action)
+Run ..> Web : starts
+Web ..> API : calls
+Web ..> Sim : clock buttons
+Web ..> Reports : reads
+API ..> Actions
+Actions ..> Fleet : queued actions
+Sim ..> Policy : daily orders
+Policy ..> Fleet : queues actions
+Sim ..> Fleet : flies, delivers
+"Simulation engine" ..> "State and data"
+"Policy engine" ..> "State and data"
+"Airline operations" ..> "State and data"
+"Reports and analysis" ..> "State and data"
+Data --> DataFiles
+SaveLoad --> Saves
+Util --> Log
+Web --> Policies
+note bottom of State
+  Each part of S (players, aircraft, routes, ...) may be
+  changed only by the modules state.WRITERS names;
+  tests/ownership.py checks it.
+end note
+@enduml

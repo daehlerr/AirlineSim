@@ -1,0 +1,19 @@
+{
+  "About": "Other Airlines (build 60): the historic air traffic the game's Other Airlines offers seats for. Revenue passenger-miles in billions a year by flow; see docs/HOW_IT_WORKS.md, section on Other Airlines.",
+  "Sources": [
+    "US (1946, 1950, 1960, 1970, 1973): F. A. Spencer, 'Technology, Economics, and Corporate Strategy in US Air Transportation, 1946-73', Business and Economic History 7 (1978), Table 1 (FAA and CAB data); 1960 and 1970 include other North American domestic traffic. Average seats per aircraft from the same table.",
+    "World flows 1960 and 1970, ICAO world total 1950: A. Sarames, 'World Air Travel Demand, 1950-1980', Lockheed, 1972 MIT/NASA workshop, NASA NTRS 19730024135, table 'ICAO world air passenger travel, air traffic flows' (ICAO data).",
+    "Passengers carried 1970-1978, world and United States: World Bank indicator IS.AIR.PSGR (source: ICAO, Civil Aviation Statistics of the World), used as the growth index from the last traffic figure to 1978."
+  ],
+  "US": {"1946": 7.0, "1950": 13.2, "1960": 34.7, "1970": 110.2, "1973": 174.4},
+  "Flows": {
+    "NA-LA": [4.2, 15.9], "NA-EU": [6.9, 30.0], "NA-AS": [1.8, 10.0], "EU-EU": [8.7, 28.3], "EU-LA": [0.8, 3.4],
+    "EU-AF": [1.2, 4.0], "EU-AS": [2.8, 10.6], "AF": [1.2, 2.4], "AS": [2.3, 12.5], "OC": [1.8, 4.5], "LA": [2.1, 4.8],
+    "OT": [0.2, 0.9]},
+  "FlowYears": [1960, 1970],
+  "WorldLessNorthAmerica": {"1950": 4.2, "1960": 32.6, "1970": 127.2},
+  "PassengersMillions": {
+    "World": {"1970": 310.4, "1971": 331.6, "1973": 401.6, "1974": 421.1, "1975": 432.3, "1976": 471.8, "1977": 513.3, "1978": 576.1},
+    "US": {"1970": 163.4, "1971": 174.1, "1972": 191.3, "1973": 202.3, "1974": 207.6, "1975": 204.9, "1976": 223.0, "1977": 240.1, "1978": 273.0}},
+  "SeatsPerAircraft": {"1946": 25.3, "1950": 37.1, "1960": 65.4, "1970": 110.0, "1973": 134.8}
+}
