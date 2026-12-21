@@ -137,12 +137,15 @@ SHUFFLE_WARNING = ("<b>Warning:</b> a shuffled world can give the home base a po
 
 def map_preview_link():
     """build 74z (to-do 384, Richard 14 Nov 2026): beside the World box, a link to the Map's preview of the world the next
-    game would be dealt, with what the form shows now (World box and, when specified, the world seed), saved or not"""
+    game would be dealt, with what the form shows now (World box and, when specified, the world seed), saved or not; to-do 550 (Richard 21 Dec
+    2026: "I want my choice of world to stick"): the choice is kept for the next game, so the box still shows it back on
+    the Game page"""
     return (' <a href="/map?preview=next" title="draw the world this choice deals on the Map, with each airport\'s market, '
             'before you start the game" onclick="var f=this.closest(\'form\'),u=\'/map?preview=next\';if(f){var w=f.querySelector('
             '\'select[name=world]\'),m=f.querySelector(\'input[name=world_seed_mode]:checked\'),s=f.querySelector('
             '\'input[name=world_seed]\');if(w)u+=\'&world=\'+encodeURIComponent(w.value);if(s&&(!m||m.value===\'specified\'))'
-            'u+=\'&world_seed=\'+encodeURIComponent(s.value);}location.href=u;return false;">See it on the Map</a>')
+            'u+=\'&world_seed=\'+encodeURIComponent(s.value);if(m)u+=\'&world_seed_mode=\'+encodeURIComponent(m.value);u+=\'&keep=1\';}'
+            'location.href=u;return false;">See it on the Map</a>')
 
 
 def reshuffle_button(f):

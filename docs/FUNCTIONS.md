@@ -15681,7 +15681,7 @@ Returns: HTML (str)
 
 ### views.game.map_preview_link
 
-build 74z: beside the World box, a link to the Map's preview of the world the next game would be dealt, with what the form shows now (World box and, when specified, the world seed), saved or not
+build 74z: beside the World box, a link to the Map's preview of the world the next game would be dealt, with what the form shows now (World box and, when specified, the world seed), saved or not; (Richard 21 Dec 2026: "I want my choice of world to stick"): the choice is kept for the next game, so the box still shows it back on the Game page
 
 Returns: text (str) (from the code)
 

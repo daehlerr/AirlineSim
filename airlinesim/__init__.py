@@ -19,7 +19,7 @@ files          save_game, load_game, saved_games, export_game_json
 state          airlinesim.state.S (S.config, S.clock, S.players, ... as $GameConfig, $GameClock, ...)
 """
 # build number: shown in the page header, on the Game page and by run.py; raised with every zip sent
-BUILD = "2026-12-21.106g"
+BUILD = "2026-12-21.106h"
 
 from .state import S
 from .util import log_file, show_log, clear_log

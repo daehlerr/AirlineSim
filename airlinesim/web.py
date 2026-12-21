@@ -158,7 +158,8 @@ SETTINGS_KEYS = ("player", "ndays", "nunit", "savename", "font", "keepwin", "pag
                  "cores",           # to-do 452: "one" when the Settings page chose one core for the C++ engine
                  "join_start")      # to-do 488: the start of an airline switched on during the game, for new games   # Richard 19 Nov 2026: the types ticked and the last year, kept between runs
 # query keys that only open something once (a comparison, an editor) and are not kept as the page's default
-TRANSIENT_KEYS = ("compare", "connedit", "saved", "why", "preview", "world", "world_seed")   # 74z: a preview is not kept
+TRANSIENT_KEYS = ("compare", "connedit", "saved", "why", "preview", "world", "world_seed",   # 74z: a preview is not kept
+                  "world_seed_mode", "keep")     # to-do 550: the World box kept once, from the Game page's link
 FONT_SIZES = (10, 28)
 LOCK = threading.RLock()
 # build 38 (Richard's 37.3): colours that stay apart for colour-blind viewers (the Okabe-Ito set: blue, vermillion, bluish
@@ -1060,6 +1061,7 @@ tr.toomany td { background:#c62828; color:#ffffff; }
 tr.addhere td { background:#9be29b; color:#1f1f1f; }
 tr.waitrow td { font-style:italic; }
 .wayoff .off button, .wayoff .off input, .wayoff nav.off a { opacity:.45; cursor:not-allowed; }
+.wayoff nav.off .wayok, .wayoff nav.off .wayok button { opacity:1; cursor:pointer; }
 .wayoff .waynote { font-weight:bold; margin:0 0 .3em 0; }
 tr.over td a, tr.toomany td a, tr.addhere td a { color:inherit; }
 tr.once td { color:#6b6b6b; font-style:italic; }
@@ -2548,8 +2550,16 @@ def new_game_config():
     """build 57 (to-do 48): data/config.json with the Settings page's changes for new games; build 60: and the Game page's
     Other Airlines strength"""
     from . import settings as SET
-    # build 72: the Settings page's changes for new games apply where the page is shown (the Analytical Tool)
-    c = SET.next_config(UI.get("config_next") if WY.page_shown("settings") else None)
+    # build 72: the Settings page's changes for new games applied only where the page was shown (the Analytical Tool, or
+    # the Game Admin); to-do 551 (Richard 21 Dec 2026: MaxFleetSize 200 for future games went back to 100 when he started a
+    # new game as his airline in Classic): the Game Admin changes them in every way, so they apply in every way, whoever
+    # presses Start new game. "Reset new games to defaults" on the Settings page forgets them.
+    nxt = dict(UI.get("config_next") or {})
+    if "MaxFleetSize" in nxt and "Regional.MaxFleetSize" not in nxt:
+        # a Regional game takes its fleet limit from Regional.MaxFleetSize at its start: the one fleet limit set for new
+        # games applies to Regional games too
+        nxt["Regional.MaxFleetSize"] = nxt["MaxFleetSize"]
+    c = SET.next_config(nxt)
     w = WY.chosen()
     if UI.get("oa_strength") is not None and WY.shown("game.seeds"):
         c.setdefault("OtherAirlines", {})["Strength"] = UI["oa_strength"]
@@ -2608,13 +2618,17 @@ def utilities_menu(page, back):
             # Game Admin sees in every way stays in the menu for a player too; choosing it switches to Game Admin and opens it
             if key in WY.ADMIN_PAGES and WY.shown("admin"):
                 for href, text in ([("/settings", label), ("/settings#cores", "Compare cores")] if key == "settings" else [("/" + key, label)]):
-                    items.append('<form method="post" action="/action" class="inline">%s%s%s<button class="linkish" title="the '
+                    # to-do 549: Settings works before a way to play is chosen, so it is not greyed out with the rest
+                    items.append('<form method="post" action="/action" class="inline%s">%s%s%s<button class="linkish" title="the '
                                  'Game Admin\'s page: choosing it switches you to Game Admin (Utilities, Game Admin) and opens '
-                                 'it">%s (as Game Admin)</button></form>' % (hidden("do", "act_as"), hidden("back", href),
+                                 'it">%s (as Game Admin)</button></form>' % (" wayok" if key == "settings" else "",
+                                                                            hidden("do", "act_as"), hidden("back", href),
                                                                             hidden("p", "ADMIN"), esc(text)))
             continue        # build 72: only the way's own pages
         items.append('<a href="/%s" data-page-key="%s" title="key %s"%s>%s<small class="pk">%s</small></a>' % (
-            key, PAGE_KEYS[key], PAGE_KEYS[key].upper(), ' class="cur"' if key == page else "",
+            key, PAGE_KEYS[key], PAGE_KEYS[key].upper(),
+            ' class="%s"' % " ".join(c for c in ("cur" if key == page else "", "wayok" if key == "settings" else "") if c)
+            if key == page or key == "settings" else "",
             ("&#9654; " if key == page else "") + esc(label), PAGE_KEYS[key].upper()))
         if key == "log":
             items.append('<a href="/game#claude" title="the Game page\'s box for a question to Claude">Export to Claude</a>')
@@ -5097,7 +5111,9 @@ class Handler(http.server.BaseHTTPRequestHandler):
                     # a page opened from the menu shows the choices made on it last time (kept between runs)
                     q = {k: v[0] for k, v in urllib.parse.parse_qs(remembered_query(name or "game", u.query), keep_blank_values=True).items()}
                 # build 72: the first time, the start page asks the way to play; a page the way hides gets a note
-                if name in ROUTES and ASK_WAY and (WY.chosen() is None or way_pending()):
+                # to-do 549 (Richard 21 Dec 2026: "Settings are more fundamental than the game interface"): the Settings
+                # page opens before a way to play is chosen
+                if name in ROUTES and ASK_WAY and name != "settings" and (WY.chosen() is None or way_pending()):
                     # to-do 258 (Richard 12 Nov 2026): the start page asks the way to play at every start of the program,
                     # the way chosen last marked, not only the first time
                     # to-do 415 (Richard 17 Nov 2026): and goes on asking until a way is pressed; a page opened from the

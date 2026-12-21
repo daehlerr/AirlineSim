@@ -1,6 +1,6 @@
 # AirlineSim: companion for an AI assistant
 
-*Build 2026-12-21.106g.*
+*Build 2026-12-21.106h.*
 
 *Written for an AI assistant such as Claude. A player attaches this file (AI_COMPANION.pdf or .md) to a chat, then asks questions about AirlineSim. Part 1 is a briefing written for the assistant. Part 2 is the latest build history, the only part that says what changed and when. Part 3 is the full text of How the game works, the game's own manual. Every build regenerates this file (tools/companion.py), so it matches the build it came with.*
 
@@ -120,6 +120,15 @@ The game is reproducible: the same seed, settings and actions give the same resu
 
 *From docs/BUILD_HISTORY.md: the latest 6 builds, newest first. Earlier builds are in that file.*
 
+### Build 106h (21 Dec 2026)
+
+Built on build 106g.
+
+- **Settings before a way to play** (to-do 549): until a way to play was pressed, *Settings* was greyed out with the rest of the menu, and opening it (key S as Game Admin) brought back the question with *choose a way to play first*. Settings come before any way of playing, so the page now opens and its menu entry is not greyed out; the clock buttons and the other pages still wait for a way. The page's buttons also work for the Game Admin in Classic and the Enhanced Game: *Save changes to this game* was refused there as "part of the Analytical Tool", though the page itself was shown. (To raise the fleet limit of a Classic or Enhanced game: Settings, *MaxFleetSize*, *Save changes to this game*.)
+- **The World box stays as chosen** (to-do 550): on the Game page, choosing a shuffled world and pressing *See it on the Map* left the choice unsaved, so back on the Game page the box said *real world* again. The link now keeps the World box (and the world seed, when specified) as the next game's choice.
+- **Settings for new games apply in every way** (to-do 551): the Settings page's *Save changes for new games* counted only when the Game Admin, or the Analytical Tool, pressed *Start new game*; started by a player in Classic or the Enhanced Game, the new game had data/config.json's values again (MaxFleetSize 200 went back to 100). They now apply whoever starts the game, in every way, until *Reset new games to defaults*. A fleet limit set for new games (MaxFleetSize) applies to Regional games too, which take theirs from Regional.MaxFleetSize. Tested in every way: Next day, Start new game as a player and as the Game Admin, Reshuffle, Play this seed again, save and load, a switch of way, Regional games.
+- Baselines unchanged: no game rule changed.
+
 ### Build 106g (21 Dec 2026)
 
 Built on build 106f.
@@ -172,13 +181,6 @@ Built on build 106b.
 - **Ask the Investment Banker about an airport** (the Deals page): for an airport where no slot is free, a report on what your airline is likely to gain with landing rights there over the years you choose, and what each airline holding rights there is likely to ask for them, within about 10%. It costs $25,000 in 1946 dollars (five times a detailed market study), starts no deal, and tells nobody (`Federation.BankerReportCost`, `BankerError`, `BankerKept`; *How the game works* 21.9).
 - **Your first years notes the aging rule**: the walkthroughs were played before aircraft aging, which new games now have on; the guide says how the numbers differ and how to play them as written.
 - Baselines unchanged (the test games play with aircraft aging off). With the new defaults on, test games over 1946 to 1975 earned about 88% more in 1950 and ended with about 2.5% less net worth, with fleets about 0.9 years younger (goal-test round 282); the same game on one core and on three is identical (round 283). 1956 tests.
-
-### Build 106b (8 Dec 2026)
-
-Built on build 106a.
-
-- **The tests pass on Windows itself.** Run in Windows 11 (not WSL), build 106a had 14 failures, none in the game's rules: nine checks need the weekly split by airline, whose airline processes Windows cannot start (they are now skipped there, each saying why, and the 3-year test game is held to its result with the split off); two documentation checks read files in Windows' own text encoding instead of UTF-8; and *Export to Claude* failed when the exports folder was on another drive or network share than the game folder (Windows has no relative path between them), which also left a PROBLEM line in the log. Export to Claude now names the file by its full path then, and the tests no longer open Explorer.
-- Baselines unchanged. 1793 tests (1782 run and 9 skipped on Windows).
 
 ## Part 3. How the game works (the game's manual)
 
@@ -915,7 +917,7 @@ When the game refuses something you asked (a status line starting with *Rejected
 
 The fuel stops (Canton Island, Wake, Shemya, Gander and Nuuk) and the airports that open after 1946 keep their own numbers. Landing-rights prices and the Map's circles follow the numbers an airport was dealt. The names stay the real ones; the header says *⇄ shuffled within regions, world seed 7*, and pointing at an airport on the Map says whose numbers it was dealt. While the World box says a shuffle, a line beside *Start new game* says so, since the box is kept from the last game. *Reshuffle* starts the new game again with a world dealt from a new world seed, so you can reshuffle until the markets suit you.
 
-**See it on the Map.** The *See it on the Map* link beside the World box opens a preview of the world a new game would be dealt, with every airport's circle and code and a table of the twelve largest markets. It is only a preview: the game in progress and the next game are unchanged.
+**See it on the Map.** The *See it on the Map* link beside the World box opens a preview of the world a new game would be dealt, with every airport's circle and code and a table of the twelve largest markets. It is only a preview: the game in progress is unchanged. The World box (and the world seed, when specified) it was opened with is kept as the next game's choice, so back on the Game page the box still shows it; changing them on the preview page itself only draws another preview.
 
 **The market.** An airport's market is its people (in thousands) times their income per head relative to the USA in 1946, to the power 1.5 (*Demand.IncomeElasticity*), so it is in proportion to the travellers the airport makes. A city of a million people at the 1946 US income has a market of 1,000; the same city at 0.3 of that income has 164. The market sets landing-rights prices, the Map's circles, *Largest market* as a home base, Expand by range with rank=market, and the rule of thumb behind Route advice.
 
@@ -2381,7 +2383,7 @@ The game counts Other Airlines' travellers by month and city pair for 13 months 
 One game engine, three ways to see it: **Classic**, the **Enhanced Game** and the **Analytical Tool**. The way decides only what the pages show and which defaults a new game takes. The rules, the saves and the results are the same in all three, so a game started in one way opens in another.
 
 **Choosing.** Every time the program starts, a start page asks which way to play, each button with one line: *Classic: run an airline by hand, as in the original 1946 game, best for a first game*; *Enhanced Game: pick a starting position, a region of the world, and let policies fly the routine for you*; *Analytical Tool: every setting, specified seeds, strict cabotage and the comparison tools, for studying airline structure*. The last choice is marked (*Last time you chose Classic*): press it to go on as before, or choose another; the game in progress opens in the way chosen. Above the buttons, **What each way shows** opens the table below in a box, first placed to the right of the buttons; the box can be dragged and closes with *Close*, the button again, or Esc. The Game page keeps the Players table's notes, and the note on an airline switched on during the game, behind **Explanation** buttons; so does the Fleet page for ordering, used aircraft, and your aircraft.
-- Until a way is pressed, the header's box of clock buttons, *Find* and the page menu is greyed out, with the words *Not yet: choose a way to play first* above it (so the grey is not the only sign). A clock button or key pressed anyway is refused with a red message and plays no day, and a page chosen from the menu keeps the question on screen with the same message. *Text* size and the keys list still work. Before the first choice the top bar says *Way to play: not chosen yet (every page shown)*.
+- Until a way is pressed, the header's box of clock buttons, *Find* and the page menu is greyed out, with the words *Not yet: choose a way to play first* above it (so the grey is not the only sign). A clock button or key pressed anyway is refused with a red message and plays no day, and a page chosen from the menu keeps the question on screen with the same message. *Text* size and the keys list still work, and so does *Settings* (Utilities, as Game Admin, or key S), since the settings come before any way of playing. Before the first choice the top bar says *Way to play: not chosen yet (every page shown)*.
 - *Utilities, Way to play*, or the *Way to play* link in every page's header, changes the way at any time. `run.py --play classic` (or enhanced, analytical) opens straight in a way and keeps it.
 - The Way to play page also lists the settings a new game started now takes in each way (start, starting cash and aircraft, game type, Other Airlines strength, taxes, fleet limit, layout studies, how passengers are settled, the seed). It has the seed for new games in Classic and the Enhanced Game: a new one from the clock for every game (the default) or always one number. That number also sets a shuffled world's shuffle, so the same number plays the same shuffled world again.
 

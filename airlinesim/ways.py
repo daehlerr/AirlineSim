@@ -142,6 +142,10 @@ def refusal(do):
     w = action_min(do)
     if at_least(w):
         return ""
+    if do.startswith("settings_") and admin_on():
+        # to-do 549 (Richard 21 Dec 2026: Save changes to this game was refused in Classic): the Game Admin sees the Settings
+        # page in every way (ADMIN_PAGES), so its buttons work in every way too
+        return ""
     return "Rejected: %s is not part of %s; it is shown in %s (Utilities, Way to play)" % (
         do.replace("_", " "), label(), shown_in(w))
 

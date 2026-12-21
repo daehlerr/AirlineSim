@@ -1134,6 +1134,25 @@ def web_checks():
         web.UI["way"] = "classic"
         try:
             a, b = get("/")[1], get("/routes")[1]
+            # to-do 549 (Richard 21 Dec 2026): Settings opens before a way to play is chosen (as Game Admin), not greyed out
+            adm0 = web.UI.get("admin")
+            s549 = post("/action", {"do": "act_as", "p": "ADMIN", "back": "/settings"})[1]
+            s549k = get("/settings")[1]
+            # to-do 549: in Classic, the Game Admin's Save changes to this game works (it was refused as Analytical Tool only)
+            web.WAY_ASKED["pressed"] = True
+            web.UI["admin"] = True
+            from airlinesim import fleet as A549
+            mf0 = A549.max_fleet("P1")
+            r549 = web.do_action({"do": "settings_game", "g:MaxFleetSize": str(mf0 + 7)})
+            mf1 = A549.max_fleet("P1")
+            web.do_action({"do": "settings_game", "g:MaxFleetSize": str(mf0)})
+            web.WAY_ASKED["pressed"] = False
+            web.UI["admin"] = adm0
+            check("549: in Classic the Game Admin's Save changes to this game changes MaxFleetSize (not refused)",
+                  mf1 == mf0 + 7 and A549.max_fleet("P1") == mf0)
+            check("549: before a way to play is chosen, Settings (as Game Admin) is not greyed out and opens the Settings page",
+                  "wayok" in a and "Save changes to this game" in s549 and "Which way do you want to play?" not in s549
+                  and "Rejected: choose a way to play first" not in s549k and "MaxFleetSize" in s549k)
             d0 = SIM.game_date()
             st_adv = post("/action", {"do": "advance", "days": "1", "back": "/way"})
             refused = get("/way")[1]
@@ -10113,6 +10132,32 @@ def build106e_checks():
         check("548: a view past 180 degrees east (the Pacific) draws the land there too (Hawaii at about 155 W)", hawaii)
         sizes = sum(os.path.getsize(os.path.join(D.data_directory(), "geo", f)) for f in os.listdir(os.path.join(D.data_directory(), "geo")))
         check("548: the land and border shapes stay small (%d bytes)" % sizes, 100000 < sizes < 500000)
+        # to-do 551 (Richard 21 Dec 2026): the Settings page's changes for new games apply in every way, whoever starts the
+        # game, and the one fleet limit reaches Regional games too
+        kept551 = (W.UI.get("config_next"), W.UI.get("admin"))
+        try:
+            WY.set_way("classic")
+            W.UI["config_next"], W.UI["admin"] = {"MaxFleetSize": 200}, False
+            c551 = W.new_game_config()
+            check("551: a fleet limit set for new games applies in Classic when the airline's player starts the game, Regional too",
+                  c551["MaxFleetSize"] == 200 and c551["Regional"]["MaxFleetSize"] == 200)
+        finally:
+            W.UI["config_next"], W.UI["admin"] = kept551
+        # to-do 550 (Richard 21 Dec 2026): the World box chosen on the Game page stays after See it on the Map
+        from airlinesim.views.game import map_preview_link
+        kept = {k: W.UI.get(k) for k in ("world", "world_seed", "world_seed_mode")}
+        try:
+            W.UI["world"], W.UI["world_seed"], W.UI["world_seed_mode"] = "off", 5, "specified"
+            page_map({"preview": "next", "world": "world", "world_seed": "9"})
+            same = (W.UI["world"], W.UI["world_seed"]) == ("off", 5)
+            page_map({"preview": "next", "world": "region", "world_seed": "77", "world_seed_mode": "specified", "keep": "1"})
+            got = (W.UI["world"], W.UI["world_seed"], W.UI["world_seed_mode"])
+            check("550: See it on the Map keeps the Game page's World box and world seed for the next game (the Map's own "
+                  "preview form does not)", same and got == ("region", 77, "specified") and "keep=1" in map_preview_link()
+                  and "keep" in W.TRANSIENT_KEYS)
+        finally:
+            W.UI.update(kept)
+            W.save_settings()
     finally:
         WY.set_way(old)
 

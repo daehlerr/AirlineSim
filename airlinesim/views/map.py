@@ -378,6 +378,16 @@ def page_map_preview(q):
     the next new game's world, dealt as the Game page's World box and world seed would deal it, with each airport's grey
     circle (market or population) at the start; the game in progress (its routes, rights, numbers) is not drawn"""
     mode, seed, yr, fixed = preview_setup(q)
+    if q.get("keep") == "1":
+        # to-do 550 (Richard 21 Dec 2026: back on the Game page the World box was "real world" again): opened from the
+        # Game page's See it on the Map, the World box and world seed shown are kept as the next game's choice
+        from .. import web as WB
+        WB.UI["world"] = mode
+        if q.get("world_seed_mode") in ("random", "specified"):
+            WB.UI["world_seed_mode"] = q["world_seed_mode"]
+        if q.get("world_seed_mode") != "random" and str(q.get("world_seed") or "").isdigit() and int(q["world_seed"]) > 0:
+            WB.UI["world_seed"] = int(q["world_seed"])
+        WB.save_settings()
     world = D.preview_world(mode, seed, yr, fixed)
     region = q.get("region") if q.get("region") in MAP_REGIONS else "World"
     sizeby = q.get("sizeby") if q.get("sizeby") in SIZE_BY else "market"

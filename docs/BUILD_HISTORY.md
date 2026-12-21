@@ -6,6 +6,15 @@ What each build added, newest first: one entry per build, with the to-do numbers
 
 From build 30 on there is only the Python version; the Wolfram (Mathematica) version stays at build 29.
 
+## Build 106h (21 Dec 2026)
+
+Built on build 106g.
+
+- **Settings before a way to play** (to-do 549): until a way to play was pressed, *Settings* was greyed out with the rest of the menu, and opening it (key S as Game Admin) brought back the question with *choose a way to play first*. Settings come before any way of playing, so the page now opens and its menu entry is not greyed out; the clock buttons and the other pages still wait for a way. The page's buttons also work for the Game Admin in Classic and the Enhanced Game: *Save changes to this game* was refused there as "part of the Analytical Tool", though the page itself was shown. (To raise the fleet limit of a Classic or Enhanced game: Settings, *MaxFleetSize*, *Save changes to this game*.)
+- **The World box stays as chosen** (to-do 550): on the Game page, choosing a shuffled world and pressing *See it on the Map* left the choice unsaved, so back on the Game page the box said *real world* again. The link now keeps the World box (and the world seed, when specified) as the next game's choice.
+- **Settings for new games apply in every way** (to-do 551): the Settings page's *Save changes for new games* counted only when the Game Admin, or the Analytical Tool, pressed *Start new game*; started by a player in Classic or the Enhanced Game, the new game had data/config.json's values again (MaxFleetSize 200 went back to 100). They now apply whoever starts the game, in every way, until *Reset new games to defaults*. A fleet limit set for new games (MaxFleetSize) applies to Regional games too, which take theirs from Regional.MaxFleetSize. Tested in every way: Next day, Start new game as a player and as the Game Admin, Reshuffle, Play this seed again, save and load, a switch of way, Regional games.
+- Baselines unchanged: no game rule changed.
+
 ## Build 106g (21 Dec 2026)
 
 Built on build 106f.

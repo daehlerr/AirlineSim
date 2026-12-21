@@ -14,7 +14,7 @@ Since build 57 the game's **Settings page** (Utilities menu) shows every setting
 | `HomeBase` | `"NYC"` | spec 3-d-1: choose before play; New York since build 62, Atlanta until build 61 (the automated tests still start in Atlanta) |
 | `GrowthSpan` | `[1950, 2000]` | years over which airport lists show expected population growth |
 | `StartingCash` | `500000` |  |
-| `MaxFleetSize` | `100` | aircraft per airline, including ones on order |
+| `MaxFleetSize` | `100` | aircraft per airline, including ones on order (0: none). The Settings page changes it for the game in progress; set there for new games, it also sets `Regional.MaxFleetSize` unless that is set too. |
 | `StartingAircraft` | `"DC-3"` |  |
 | `DefaultSplit` | `[10, 80, 10]` | first / economy / cargo, percent of capacity |
 | `Players` | `[{"Name": "Player 1", "Type": "Human", "OptimizeEvery": 1}, {"Name": "Computer 1", "Type": "Computer", "OptimizeEvery": 3}, {"Name": "Computer 2", "Type": "Inactive", "OptimizeEvery": 3}, {"Name": "Computer 3", "Type": "Inactive", "OptimizeEvery": 3}]` | Up to four airlines. Type is "Human", "Computer" or "Inactive". OptimizeEvery: months between automatic price optimizations (0 = never), spec 3-k / 3-n; the human airline's default is 1 since build 37 (0 before). Since build 33a only the first game ever uses this list: after that the Game page's Players table (kept in saves/ui_settings.json) gives the players. |
